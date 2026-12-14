@@ -15,7 +15,10 @@ const run = (cmd, opts = {}) => execSync(cmd, { stdio: opts.capture ? 'pipe' : '
 const say = (m) => console.log(`\n=== ${m}`);
 
 const [dbPath, upDir] = process.argv.slice(2);
-if (!dbPath || !existsSync(dbPath)) { console.log('របៀបប្រើ៖ node migrate.mjs scam.db uploads'); process.exit(1); }
+// No old database: only send the national Part 4 table (migration/scam_locations_import.json).
+const SEED_ONLY = !dbPath;
+if (!SEED_ONLY && !existsSync(dbPath)) { console.log(`រកមិនឃើញ ${dbPath}\nរបៀបប្រើ៖ node migrate.mjs scam.db uploads   (ឬ node migrate.mjs ដើម្បីដាក់តែតារាងផ្នែកទី ៤)`); process.exit(1); }
+if (SEED_ONLY) await sendFiles([]).then((f) => { if (f.length) { console.log('\n⚠ មិនទាន់បាន — សូមថតអេក្រង់ផ្ញើមក'); process.exit(1); } console.log('\n✅ រួចរាល់ — ក្នុងកម្មវិធី ចូល «គ្រប់គ្រងទីតាំង Scam» ហើយចុចប៊ូតុង ទាញបញ្ចូលទិន្នន័យគ្រប់ខេត្ត'); process.exit(0); });
 
 say('1/5 អាន scam.db');
 const initSqlJs = (await import('sql.js')).default;
@@ -50,40 +53,7 @@ console.log(`migration/seed.sql (${sql.length} ជួរ)`);
 say('3/5 បញ្ចូលទិន្នន័យទៅ Cloudflare D1');
 run(`${W} d1 execute ${DB} ${WHERE} --file=migration/seed.sql --yes`);
 
-say('4/5 រូបភាព និង Logo');
-const files = upDir && existsSync(upDir) ? readdirSync(upDir).filter((f) => statSync(join(upDir, f)).isFile() && /\.(jpe?g|png|gif|bmp|webp)$/i.test(f)).map((f) => join(upDir, f)) : [];
-// national Part 4 table for the «reload» button (kept out of GitHub: it is real report data)
-const seed = [join(dirname(dbPath), 'scam_locations_import.json'), 'migration/scam_locations_import.json'].find((p) => existsSync(p));
-if (seed) files.push(seed);
-let sent = 0, failed = [];
-if (files.length) {
-  let url = process.env.APP_URL || (existsSync('.app_url') ? readFileSync('.app_url', 'utf8').trim() : '');
-  if (!url) { const rl = (await import('node:readline/promises')).default.createInterface({ input: process.stdin, output: process.stdout }); url = (await rl.question('តំណកម្មវិធី (ឧ. https://scam-online.xxx.workers.dev)៖ ')).trim(); rl.close(); }
-  const token = process.env.LOCAL ? process.env.MIGRATE_TOKEN : randomBytes(24).toString('hex');
-  if (!process.env.LOCAL) {
-    run(`${W} secret put MIGRATE_TOKEN`, { capture: true, input: token });
-    console.log('រង់ចាំ ១៥ វិនាទី...'); await new Promise((r) => setTimeout(r, 15000));
-  }
-  const type = (f) => (f.endsWith('.json') ? 'application/json' : { png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' }[f.split('.').pop().toLowerCase()] || 'image/jpeg');
-  const queue = [...files];
-  await Promise.all([1, 2, 3, 4].map(async () => {
-    while (queue.length) {
-      const path = queue.shift();
-      const f = path.endsWith('scam_locations_import.json') ? '_part4_seed.json' : basename(path);
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          const r = await fetch(`${url.replace(/\/$/, '')}/migrate/upload?name=${encodeURIComponent(f)}`, { method: 'POST', headers: { 'x-migrate-token': token, 'content-type': type(f) }, body: readFileSync(path) });
-          if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
-          sent++; process.stdout.write(`\r${sent}/${files.length}`);
-          break;
-        } catch (e) { if (attempt === 2) failed.push(`${f}: ${e.message}`); else await new Promise((r) => setTimeout(r, 3000)); }
-      }
-    }
-  }));
-  if (!process.env.LOCAL) run(`${W} secret delete MIGRATE_TOKEN --force`, { capture: true });
-  console.log(`\nរូបភាព ${sent}/${files.length}`);
-  if (failed.length) console.log('មិនបាន៖\n' + failed.join('\n'));
-} else console.log('គ្មានថត uploads — រំលង');
+const failed = await sendFiles();
 
 say('5/5 ពិនិត្យចំនួន');
 const res = JSON.parse(run(`${W} d1 execute ${DB} ${WHERE} --json --command "SELECT part, COUNT(*) AS n FROM record GROUP BY part"`, { capture: true }));
@@ -95,3 +65,43 @@ for (const p of new Set([...Object.keys(counts), ...Object.keys(remote)])) {
   console.log(`${same ? '✓' : '✗'} ${p}: NAS ${counts[p] || 0} · Cloudflare ${remote[p] || 0}`);
 }
 console.log(ok && !failed.length ? '\n✅ ផ្ទេររួចរាល់ — ចំនួនដូចគ្នា' : '\n⚠ មានចំណុចមិនដូចគ្នា — សូមថតអេក្រង់ផ្ញើមក');
+
+async function sendFiles(_unused) {
+  say('រូបភាព និង Logo');
+  const files = upDir && existsSync(upDir) ? readdirSync(upDir).filter((f) => statSync(join(upDir, f)).isFile() && /\.(jpe?g|png|gif|bmp|webp)$/i.test(f)).map((f) => join(upDir, f)) : [];
+  // national Part 4 table for the «reload» button (kept out of GitHub: it is real report data)
+  const seed = [dbPath ? join(dirname(dbPath), 'scam_locations_import.json') : null, 'scam_locations_import.json', 'migration/scam_locations_import.json'].filter(Boolean).find((p) => existsSync(p));
+  if (seed) files.push(seed);
+  let sent = 0;
+  const failed = [];
+  if (files.length) {
+    let url = process.env.APP_URL || (existsSync('.app_url') ? readFileSync('.app_url', 'utf8').trim() : '');
+    if (!url) { const rl = (await import('node:readline/promises')).default.createInterface({ input: process.stdin, output: process.stdout }); url = (await rl.question('តំណកម្មវិធី (ឧ. https://scam-online.xxx.workers.dev)៖ ')).trim(); rl.close(); }
+    const token = process.env.LOCAL ? process.env.MIGRATE_TOKEN : randomBytes(24).toString('hex');
+    if (!process.env.LOCAL) {
+      run(`${W} secret put MIGRATE_TOKEN`, { capture: true, input: token });
+      console.log('រង់ចាំ ១៥ វិនាទី...'); await new Promise((r) => setTimeout(r, 15000));
+    }
+    const type = (f) => (f.endsWith('.json') ? 'application/json' : { png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' }[f.split('.').pop().toLowerCase()] || 'image/jpeg');
+    const queue = [...files];
+    await Promise.all([1, 2, 3, 4].map(async () => {
+      while (queue.length) {
+        const path = queue.shift();
+        const f = path.endsWith('scam_locations_import.json') ? '_part4_seed.json' : basename(path);
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const r = await fetch(`${url.replace(/\/$/, '')}/migrate/upload?name=${encodeURIComponent(f)}`, { method: 'POST', headers: { 'x-migrate-token': token, 'content-type': type(f) }, body: readFileSync(path) });
+            if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+            sent++; process.stdout.write(`\r${sent}/${files.length}`);
+            break;
+          } catch (e) { if (attempt === 2) failed.push(`${f}: ${e.message}`); else await new Promise((r) => setTimeout(r, 3000)); }
+        }
+      }
+    }));
+    if (!process.env.LOCAL) run(`${W} secret delete MIGRATE_TOKEN --force`, { capture: true });
+    console.log(`\nរូបភាព ${sent}/${files.length}`);
+    if (failed.length) console.log('មិនបាន៖\n' + failed.join('\n'));
+  } else console.log('គ្មានថត uploads — រំលង');
+
+  return failed;
+}
