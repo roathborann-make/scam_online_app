@@ -98,7 +98,7 @@ async function sendFiles(_unused) {
         }
       }
     }));
-    if (!process.env.LOCAL) run(`${W} secret delete MIGRATE_TOKEN --force`, { capture: true });
+    if (!process.env.LOCAL) { try { run(`${W} secret delete MIGRATE_TOKEN`, { capture: true, input: 'y\n' }); } catch (e) { console.log('(លុប MIGRATE_TOKEN មិនបាន — មិនអីទេ)'); } }
     console.log(`\nរូបភាព ${sent}/${files.length}`);
     if (failed.length) console.log('មិនបាន៖\n' + failed.join('\n'));
   } else console.log('គ្មានថត uploads — រំលង');
