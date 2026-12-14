@@ -22,3 +22,5 @@ node migrate.mjs scam.db uploads
 - `templates/*.html` — ទំព័រ (Jinja ដដែល, build.mjs បម្លែងទៅ `src/templates.js`)
 - `src/xlsx.js`, `src/excelImport.js` — Excel នាំចេញ/នាំចូល
 - PDF = ទំព័របោះពុម្ព (Save as PDF ក្នុង Browser)
+
+តំណកម្មវិធី៖ https://scam-online.roath-borann.workers.dev
