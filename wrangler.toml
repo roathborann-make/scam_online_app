@@ -14,4 +14,4 @@ run_worker_first = true
 [[d1_databases]]
 binding = "DB"
 database_name = "scam-online-db"
-database_id = ""
+database_id = "82d04996-018d-4a8a-b31d-33d7b3b45f47"
