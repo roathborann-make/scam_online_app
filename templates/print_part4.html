@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ print_header or 'របាយការលទ្ធផលបង្ក្រាបទីតាំង Scam Online' }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4 portrait; margin: 12mm; }
+  @page land { size: A4 landscape; margin: 10mm; }
+  body { font-family: 'Noto Sans Khmer', 'Khmer OS Siemreap', sans-serif; margin: 0; color: #000; }
+  .bar { position: sticky; top: 0; background: #0B2E4F; color: #fff; padding: 10px 14px; display: flex; gap: 10px; align-items: center; z-index: 2; }
+  .bar button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 0; cursor: pointer; }
+  .bar .go { background: #F2B01E; color: #0B2E4F; font-weight: 700; }
+  .p1, .p2 { padding: 10px 14px; }
+  .p2 { page: land; break-before: page; }
+  h1 { font-size: 13pt; text-align: center; margin: 4px 0; }
+  h2 { font-size: 12pt; text-align: center; margin: 4px 0; }
+  .c { text-align: center; font-size: 10pt; margin: 2px 0; }
+  .p1 p { font-size: 10pt; margin: 3px 0; white-space: pre; }
+  .stat { border-collapse: collapse; margin-top: 12px; font-size: 9pt; }
+  .stat th, .stat td { border: 1px solid #444; padding: 6px 8px; }
+  .stat th { background: #145DA0; color: #fff; }
+  .stat td.n { text-align: center; width: 30mm; }
+  .stat td.l { width: 90mm; }
+  table.big { width: 100%; border-collapse: collapse; font-size: 6.5pt; }
+  table.big th, table.big td { border: 1px solid #444; padding: 2px 3px; vertical-align: top; }
+  table.big th { background: #0B2E4F; color: #fff; text-align: center; vertical-align: middle; font-size: 7pt; }
+  table.big th.g { background: #0E6E46; }
+  table.big td { white-space: pre-line; }
+  table.big td.c2 { text-align: center; }
+  table.big tr.tot td { background: #0B2E4F; color: #fff; font-weight: 700; text-align: center; font-size: 7pt; }
+  table.big thead { display: table-header-group; }
+  table.big tr { break-inside: avoid; }
+  .foot { font-size: 7pt; margin-top: 4px; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @media print { .bar { display: none; } .p1, .p2 { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar"><b style="flex:1">🖨 {{ print_header or 'របាយការលទ្ធផលបង្ក្រាបទីតាំង Scam Online' }}</b><button class="go" onclick="window.print()">💾 Save as PDF / បោះពុម្ព</button><button onclick="history.back()">✕</button></div>
+<div class="p1">
+  <h1>{{ print_header or 'របាយការលទ្ធផលបង្ក្រាបទីតាំង Scam Online' }}</h1>
+  {% if period_from or period_to %}<div class="c">គិតចាប់ពីខែ {{ period_from }} ដល់ខែ {{ period_to }}</div>{% endif %}
+  {% if print_note %}<div class="c" style="font-size:9pt">{{ print_note }}</div>{% endif %}
+  <br>
+  <p><b style="font-size:11pt">*. បង្ក្រាបបទល្មើស Online Scams</b></p>
+  <p>   - ម្ចាស់ទីតាំងបិទដោយស្ម័គ្រចិត្ត</p>
+  <p>      + ចំនួន {{ kh(s.voluntary_total) }} ទីតាំង លើ {{ kh(s.voluntary_provinces) }} ខេត្ត</p>
+  <p>   - បង្ក្រាបដោយសមត្ថកិច្ច</p>
+  <p>      + ចំនួន {{ kh(s.suppressed_total) }} ទីតាំង លើ {{ kh(s.suppressed_provinces) }} ខេត្ត</p>
+  <p>ក្នុងនោះ៖</p>
+  <p>   > បញ្ជូនទៅតុលាការបានចំនួន {{ kh(s.court_total) }} ទីតាំង មនុស្សចំនួន {{ kh(s.court_total) }} នាក់</p>
+  <p>   > កិច្ចសន្យា/អប់រំបានចំនួន {{ kh(s.no_court_total) }} ទីតាំង មនុស្សចំនួន {{ kh(s.no_court_total) }} នាក់</p>
+  <table class="stat">
+    <tr><th>ប្រភេទ</th><th>ចំនួនទីតាំង</th><th>ចំនួនខេត្ត</th><th>ចំនួនមនុស្ស</th></tr>
+    <tr><td class="l">ម្ចាស់ទីតាំងបិទដោយស្ម័គ្រចិត្ត</td><td class="n">{{ kh(s.voluntary_total) }}</td><td class="n">{{ kh(s.voluntary_provinces) }}</td><td class="n">-</td></tr>
+    <tr><td class="l">បង្ក្រាបដោយសមត្ថកិច្ច</td><td class="n">{{ kh(s.suppressed_total) }}</td><td class="n">{{ kh(s.suppressed_provinces) }}</td><td class="n">{{ kh(s.suppressed_total) }}</td></tr>
+    <tr><td class="l">     &gt; បញ្ជូនទៅតុលាការ</td><td class="n">{{ kh(s.court_total) }}</td><td class="n">{{ kh(s.court_provinces) }}</td><td class="n">{{ kh(s.court_total) }}</td></tr>
+    <tr><td class="l">     &gt; កិច្ចសន្យា / អប់រំ</td><td class="n">{{ kh(s.no_court_total) }}</td><td class="n">{{ kh(s.no_court_provinces) }}</td><td class="n">{{ kh(s.no_court_total) }}</td></tr>
+  </table>
+</div>
+<div class="p2">
+  <h2>{{ print_header or 'តារាងសរុបទីតាំងពាក់ព័ន្ធនឹង Online Scams តាមបណ្តារាជធានី/ខេត្ត' }}</h2>
+  {% if period_from or period_to %}<div class="c" style="font-size:9pt">គិតចាប់ពី {{ period_from }} ដល់ {{ period_to }}</div>{% endif %}
+  {% if print_note %}<div class="c" style="font-size:9pt">{{ print_note }}</div>{% endif %}
+  <table class="big">
+    <colgroup><col style="width:4%"><col style="width:10%"><col style="width:19%"><col style="width:5%"><col style="width:32%"><col style="width:5%"><col style="width:7%"><col style="width:7%"><col style="width:6%"><col style="width:5%"></colgroup>
+    <thead>
+      <tr><th rowspan="2">ល.រ</th><th rowspan="2">រាជធានី-ខេត្ត</th><th class="g" colspan="2">ទីតាំងបិទដោយស្ម័គ្រចិត្ត</th><th class="g" colspan="2">ទីតាំងបង្ក្រាបដោយសមត្ថកិច្ច</th><th class="g" colspan="3">ចំណាត់ការ (ទីតាំង)</th><th rowspan="2">សរុប<br>ទីតាំង</th></tr>
+      <tr><th class="g">ក្រុង/ស្រុក/ខណ្ឌ</th><th class="g">ចំនួន</th><th class="g">ក្រុង/ស្រុក/ខណ្ឌ</th><th class="g">ចំនួន</th><th class="g">បញ្ជូនទៅតុលាការ</th><th class="g">អប់រំ/កិច្ចសន្យា</th><th class="g">កំពុងស្រាវជ្រាវ</th></tr>
+    </thead>
+    <tbody>
+      {% for l in lines %}
+      <tr><td class="c2">{{ l[0] }}</td><td class="c2">{{ l[1] }}</td><td>{{ l[2] }}</td><td class="c2">{{ l[3] }}</td><td>{{ l[4] }}</td><td class="c2">{{ l[5] }}</td><td class="c2">{{ l[6] }}</td><td class="c2">{{ l[7] }}</td><td class="c2">{{ l[8] }}</td><td class="c2">{{ l[9] }}</td></tr>
+      {% endfor %}
+      <tr class="tot"><td colspan="2">សរុប</td><td></td><td>{{ tot.vol }}</td><td></td><td>{{ tot.sup }}</td><td>{{ tot.court }}</td><td>{{ tot.edu }}</td><td>{{ tot.inv }}</td><td>{{ tot.all }}</td></tr>
+    </tbody>
+  </table>
+  <div class="foot">លេខក្នុងវង់ក្រចក = ចំនួនទីតាំងក្នុងក្រុង/ស្រុក/ខណ្ឌនីមួយៗ។ ទទួលបានទិន្នន័យគ្រប់ ២៥ រាជធានី-ខេត្ត។</div>
+</div>
+<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 600); });</script>
+</body>
+</html>

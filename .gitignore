@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.dev.vars
+*.db
+migration/
+.app_url
+src/templates.js
+PORT_NOTES.md

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}នាំចូល Excel - Scam Online{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2"
+     style="background: linear-gradient(90deg, #E8F0FE 0%, #E3FBF8 100%); padding: .7rem 1rem; border-radius: 8px; border-left: 4px solid var(--navy);">
+    <h5 class="mb-0 fw-bold" style="color: var(--navy);">📥 នាំចូល Excel — ត្រួតពិនិត្យរដ្ឋបាល / បង្ក្រាប / ផាកពិន័យ</h5>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('import_template') }}" class="btn btn-sm btn-outline-success">⬇ គំរូ Excel</a>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-secondary">⬅ {{ labels.ui_back }}</a>
+    </div>
+</div>
+
+<div class="card p-3 mb-3">
+    <form method="POST" enctype="multipart/form-data" class="d-flex align-items-center gap-2 flex-wrap">
+        <input type="file" name="file" accept=".xlsx,.xlsm" class="form-control form-control-sm" style="max-width:420px;" required>
+        <button type="submit" class="btn btn-sm btn-primary">🔍 Upload និងពិនិត្យ</button>
+        <span class="text-muted small ms-2">ឯកសារពីគំរូ «⬇ គំរូ Excel» - Sheet នីមួយៗចូលទៅផ្នែករបស់វាដោយស្វ័យប្រវត្តិ។ មិនទាន់រក្សាទុកទេ រហូតដល់អ្នកចុច «បញ្ជាក់»។</span>
+    </form>
+</div>
+
+{% if preview %}
+<div class="card p-2 mb-3" style="background: linear-gradient(90deg, #FFF9E0 0%, #FFF3D6 100%); border-left: 4px solid var(--orange);">
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <strong style="color:var(--navy);">📄 {{ filename }}</strong>
+        <span class="stat-chip" style="--c:var(--navy);">សរុប <b>{{ n_rows }}</b> ជួរ</span>
+        {% for pc in import_parts if pc in preview %}
+        <span class="stat-chip" style="--c:{{ PARTS[pc].color }};">{{ PARTS[pc].icon }} {{ labels[pc + '_name'] }} <b>{{ preview[pc].rows|length }}</b></span>
+        {% endfor %}
+        <span class="stat-chip" style="--c:#B3261E;">❌ កំហុស <b>{{ n_err }}</b></span>
+        <span class="stat-chip" style="--c:#8A5A00;">⚠ ព្រមាន <b>{{ n_warn }}</b></span>
+        <div class="ms-auto d-flex gap-2">
+            <a href="{{ url_for('import_excel') }}" class="btn btn-sm btn-outline-secondary">✕ បោះបង់</a>
+            <form method="POST" action="{{ url_for('import_excel_confirm') }}" class="d-inline"
+                  onsubmit="return confirm('នាំចូល {{ n_rows }} ជួរ ចូលកម្មវិធី?');">
+                <input type="hidden" name="token" value="{{ token }}">
+                <button type="submit" class="btn btn-sm {{ 'btn-secondary' if n_err or not n_rows else 'btn-success' }}" {% if n_err or not n_rows %}disabled{% endif %}>✅ បញ្ជាក់ នាំចូល {{ n_rows }} ជួរ</button>
+            </form>
+        </div>
+    </div>
+    {% if n_err %}<div class="small mt-2" style="color:#B3261E;">មានកំហុស {{ n_err }} ជួរ (ពណ៌ក្រហមខាងក្រោម) - សូមកែក្នុង Excel ហើយ upload ម្តងទៀត។</div>{% endif %}
+    {% if n_warn and not n_err %}<div class="small mt-2" style="color:#8A5A00;">ជួរពណ៌លឿងអាចស្ទួន - ពិនិត្យមុនបញ្ជាក់ (វានឹងនៅតែត្រូវនាំចូល)។</div>{% endif %}
+</div>
+
+{% for pc in import_parts if pc in preview %}
+{% set info = preview[pc] %}
+{% set fields = PART_SECTIONS[pc][0].fields %}
+<div class="card mb-3">
+    <div class="card-header fw-bold text-white" style="background:{{ PARTS[pc].color }};">
+        {{ PARTS[pc].icon }} {{ labels[pc + '_name'] }} — {{ info.rows|length }} ជួរ <span class="fw-normal small" style="opacity:.85;">(Sheet «{{ info.sheet }}»)</span>
+    </div>
+    <div class="table-responsive">
+    <table class="table table-sm table-bordered mb-0" style="font-size:0.8rem;">
+        <thead>
+            <tr class="field-head">
+                <th style="width:60px;">ជួរ Excel</th><th style="width:100px;">{{ labels.field_record_date }}</th>
+                <th style="width:120px;">{{ labels.field_province }}</th><th>ទិន្នន័យ</th><th style="width:300px;">ស្ថានភាព</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for r in info.rows %}
+            <tr class="row-divided" style="{% if r.errors %}background:#FDECEA;{% elif r.warnings %}background:#FFF8E1;{% endif %}">
+                <td class="text-center">{{ r.excel_row }}</td>
+                <td class="text-center">{{ r['values'].record_date }}</td>
+                <td class="cell-province">{{ r['values'].province }}</td>
+                <td class="cell-tags">
+                    {% set ns = namespace(any=false) %}
+                    {% for f in fields if f not in ('record_date', 'province') and r['values'][f] %}
+                    {% set ns.any = true %}
+                    <span class="tag-chip">{{ labels['field_' + f] }}: <b>{% if f in CURRENCY_FIELDS and r['values'][f]|string|int(-1) >= 0 %}{{ r['values'][f] | khr }}{% elif f in ETHNICITY_GENDER_FIELDS %}{{ r['values'][f] | gender_display }}{% else %}{{ r['values'][f] }}{% endif %}</b></span>
+                    {% endfor %}
+                    {% if not ns.any %}<span class="cell-none">ពុំមាន (គ្មានទិន្នន័យ)</span>{% endif %}
+                </td>
+                <td>
+                    {% for e in r.errors %}<div style="color:#B3261E;">❌ {{ e }}</div>{% endfor %}
+                    {% for w in r.warnings %}<div style="color:#8A5A00;">⚠ {{ w }}</div>{% endfor %}
+                    {% if not r.errors and not r.warnings %}<span style="color:#2E7D32;">✅ រួចរាល់</span>{% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr><td colspan="5" class="text-center text-muted">គ្មានជួរទិន្នន័យ</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

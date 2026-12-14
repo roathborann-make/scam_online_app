@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Scam Online{% endblock %}
+{% block content %}
+{% set khmer_num = {1: '១', 2: '២', 3: '៣', 4: '៤'} %}
+
+{# ================= PHONE LAYOUT (only < 768px) ================= #}
+<style>
+@media (max-width: 767.98px) {
+  .mq { display:flex; gap:8px; margin-bottom:10px; }
+  .mq a { flex:1; background:#fff; border-radius:12px; padding:9px 6px; text-align:center; text-decoration:none; color:var(--navy-deep);
+          border:1px solid #E1E6ED; font-size:.78rem; font-weight:600; }
+  .mq a span { display:block; font-size:1.25rem; }
+  .mper a, .mper select { border:1px solid #1E7FA8; color:#1E7FA8; background:#fff; border-radius:16px; padding:4px 12px; font-size:.8rem; text-decoration:none; }
+  .mper a.on { background:#1E7FA8; color:#fff; }
+  .mpc { background:#fff; border-radius:14px; margin-bottom:12px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.06); border-top:4px solid var(--c); }
+  .mpc .h { display:flex; align-items:center; gap:10px; padding:10px 12px 4px; }
+  .mpc .h .ic { font-size:1.5rem; } .mpc .h .nm { font-weight:700; color:var(--c); font-size:1rem; flex:1; }
+  .mpc .h .no { width:26px; height:26px; border-radius:50%; border:2px solid var(--c); color:var(--c); font-weight:700; display:flex; align-items:center; justify-content:center; font-size:.8rem; }
+  .mst { display:grid; grid-template-columns:repeat(var(--n),1fr); gap:6px; padding:6px 12px; }
+  .mst .st { background:#F6F8FB; border-radius:10px; padding:6px 4px; text-align:center; }
+  .mst .st b { display:block; font-size:1.2rem; color:var(--c); line-height:1.2; }
+  .mst .st small { font-size:.66rem; color:#6B7682; line-height:1.2; display:block; }
+  .mst .st.wide { grid-column:1/-1; }
+  .mact { display:flex; gap:8px; padding:8px 12px 12px; }
+  .mact a { flex:1; border-radius:10px; padding:8px; text-align:center; font-weight:600; font-size:.85rem; text-decoration:none; }
+  .mprov summary { list-style:none; border-top:1px dashed #E1E6ED; padding:8px 12px; font-size:.8rem; color:#1E7FA8; display:flex; justify-content:space-between; cursor:pointer; }
+  .mprov summary::-webkit-details-marker { display:none; }
+  .mprov .pr { display:flex; justify-content:space-between; padding:5px 12px; font-size:.8rem; border-top:1px solid #F2F4F7; }
+}
+</style>
+<div class="m-only">
+  <div class="mq">
+    {% if session.get('permission') in ('Admin', 'Editor') %}<a href="{{ url_for('import_excel') }}"><span>📥</span>{{ labels.ui_m_import }}</a>{% endif %}
+    <a href="{{ url_for('import_template') }}"><span>⬇</span>{{ labels.ui_m_template }}</a>
+    {% if session.get('permission') == 'Admin' %}<a href="{{ url_for('label_settings') }}"><span>🏷️</span>Labels</a>{% endif %}
+  </div>
+  <div class="m-chips mper mb-2">
+    <a href="{{ url_for('dashboard') }}" class="{{ 'on' if not active_period and not active_year }}">{{ labels.ui_m_all }}</a>
+    {% for p_key, p_label_key in [('last_month','ui_period_last_month'), ('this_month','ui_period_this_month'), ('quarter','ui_period_quarter'), ('half_year','ui_period_half_year'), ('year','ui_period_year')] %}
+    <a href="{{ url_for('dashboard', period=p_key, year=active_year) }}" class="{{ 'on' if active_period == p_key }}">{{ labels[p_label_key] }}</a>
+    {% endfor %}
+    <select onchange="changeYear(this.value)">
+      <option value="">{{ labels.ui_year_any }}</option>
+      {% for y in year_options %}<option value="{{ y }}" {% if active_year == y|string %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if date_from or date_to %}<div class="text-muted small mb-2">({{ date_from }} → {{ date_to }})</div>{% endif %}
+
+  {% for code, part in PARTS.items() %}
+  {% set flat = [] %}
+  {% for col in highlight_totals_by_part.get(code, []) %}{% for h in col %}{% set _ = flat.append(h) %}{% endfor %}{% endfor %}
+  {% set n_small = flat|rejectattr('field', 'in', CURRENCY_FIELDS)|list|length %}
+  <div class="mpc" style="--c:{{ part.color }};">
+    <div class="h"><span class="ic">{{ part.icon }}</span><span class="nm">{{ labels[code + '_name'] }}</span><span class="no">{{ khmer_num[loop.index] }}</span></div>
+    <div class="mst" style="--n:{{ 3 if n_small == 3 else 2 }};">
+      {% if flat %}
+      {% for h in (flat|selectattr('field', 'in', CURRENCY_FIELDS)|list) + (flat|rejectattr('field', 'in', CURRENCY_FIELDS)|list) %}
+      <div class="st{{ ' wide' if h.field in CURRENCY_FIELDS }}"><b>{{ h.total | khr if h.field in CURRENCY_FIELDS else h.total }}</b>
+        <small>{% if h.group_key %}{{ (labels[code + '_' + h.group_key + '_name'] | short_group_label)[1:-1] }} · {% endif %}{{ h.unit_label or labels['field_' + h.field] }}</small></div>
+      {% endfor %}
+      {% else %}
+      <div class="st wide"><b>{{ counts[code] }}</b><small>{{ labels.ui_records_count }}</small></div>
+      {% endif %}
+    </div>
+    <div class="mact">
+      <a href="{{ url_for('add_data', part_code=code, section_key=PART_SECTIONS[code][0].key) }}" style="background:{{ part.color }}; color:#fff;">➕ {{ labels.ui_m_add }}</a>
+      <a href="{{ url_for('report_data', part_code=code, section_key=PART_SECTIONS[code][0].key) }}" style="border:1px solid {{ part.color }}; color:{{ part.color }}; background:#fff;">📊 {{ labels.ui_m_report }}</a>
+    </div>
+    {% set stats = province_stats[code] %}
+    {% if stats.rows %}
+    <details class="mprov">
+      <summary><span>{{ labels.ui_m_by_province }} ({{ stats.rows|length }})</span><span>▾</span></summary>
+      {% for r in stats.rows %}
+      <a class="pr text-decoration-none" style="color:inherit;" href="{{ url_for('report_detail', part_code=code, section_key=PART_SECTIONS[code][0].key, province=r.province) }}">
+        <span>{{ r.province }}</span><b style="color:{{ part.color }};">{{ r.cnt }}</b></a>
+      {% endfor %}
+    </details>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="d-only">
+<div class="p-3 mb-3 rounded-4 position-relative overflow-hidden"
+     style="background: linear-gradient(115deg, var(--navy-deep) 0%, var(--navy) 60%, var(--blue) 100%); color:#fff;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <div class="d-flex align-items-center gap-2">
+                <span style="font-size:1.6rem;">🛡️</span>
+                <h4 class="display-font fw-semibold mb-0">{{ labels.ui_app_title }}</h4>
+            </div>
+            <div class="small" style="opacity:.85;">{{ labels.ui_dashboard_subtitle }}</div>
+        </div>
+        <div class="d-flex gap-2">
+        {% if session.get('permission') in ('Admin', 'Editor') %}
+        <a href="{{ url_for('import_excel') }}"
+           class="text-center px-3 py-2 rounded-3 text-decoration-none"
+           style="background:rgba(255,255,255,0.08); border:1px solid rgba(201,162,39,0.5); transition:background .2s;"
+           onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.08)'">
+            <div style="font-size:1.4rem; line-height:1;">📥</div>
+            <div style="font-size:0.68rem; opacity:.9; color:#fff; white-space:nowrap;">នាំចូល Excel</div>
+        </a>
+        {% endif %}
+        <a href="{{ url_for('report_data', part_code='part4', section_key=PART_SECTIONS.part4[0].key) }}"
+           class="text-center px-3 py-2 rounded-3 text-decoration-none"
+           style="background:rgba(255,255,255,0.08); border:1px solid rgba(201,162,39,0.5); transition:background .2s;"
+           onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.08)'">
+            <div style="font-size:1.4rem; line-height:1;">{{ PARTS.part4.icon }}</div>
+            <div style="font-size:0.68rem; opacity:.9; color:#fff; white-space:nowrap;">{{ labels.part4_name }}</div>
+        </a>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 flex-grow-1">
+    {% for code, part in PARTS.items() %}
+    <div class="col-md-3 col-6">
+        <div class="card part-card h-100 shadow-sm position-relative overflow-hidden"
+             style="border: none; border-top: 5px solid {{ part.color }}; background:#fff;">
+
+            <div class="position-absolute d-flex align-items-center justify-content-center mono-font fw-bold"
+                 style="top:10px; right:10px; width:36px; height:36px; border-radius:50%;
+                        border:2px solid {{ part.color }}; color:{{ part.color }};
+                        transform:rotate(-8deg); font-size:1rem; background:#fff;">
+                {{ khmer_num[loop.index] }}
+            </div>
+
+            <div class="card-body text-center py-3 d-flex flex-column justify-content-center">
+                <div style="font-size: 2.3rem;">{{ part.icon }}</div>
+                <h5 class="display-font fw-semibold mt-2 mb-0" style="font-size:1.25rem;">{{ labels[code + '_name'] }}</h5>
+
+                {% if not highlight_totals_by_part.get(code) %}
+                <div class="mono-font fw-bold" style="font-size: 2.1rem; color: {{ part.color }};">{{ counts[code] }}</div>
+                <div class="text-muted mb-2" style="font-size:0.85rem;">{{ labels.ui_records_count }}</div>
+                {% endif %}
+
+                {% if highlight_totals_by_part.get(code) %}
+                {% set n_cols = highlight_totals_by_part[code]|length %}
+                <div class="d-flex justify-content-center align-items-stretch gap-2 mb-3 mt-1">
+                    {% for col in highlight_totals_by_part[code] %}
+                    {% if not loop.first %}<div style="width:1px; background:#E5E9F0;"></div>{% endif %}
+                    <div class="text-center px-2" style="flex:1;">
+                        {% for h in col %}
+                        {% if not loop.first %}<div style="height:1px; background:#E5E9F0; margin:2px 0;"></div>{% endif %}
+                        {% if h.group_key %}
+                        <div class="text-muted text-truncate" style="font-size:0.64rem;">{{ labels[code + '_' + h.group_key + '_name'] }}</div>
+                        {% endif %}
+                        <div class="mono-font fw-bold" style="font-size:{{ '1.9rem' if n_cols <= 2 else '1.3rem' }}; color:{{ part.color }}; line-height:1.1;">{{ h.total | khr if h.field in CURRENCY_FIELDS else h.total }}</div>
+                        <div class="text-muted text-truncate" style="font-size:{{ '0.72rem' if n_cols <= 2 else '0.64rem' }};">({{ h.unit_label or labels['field_' + h.field] }})</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('add_data', part_code=code, section_key=PART_SECTIONS[code][0].key) }}"
+                       class="btn fw-semibold flex-fill" style="background:{{ part.color }}; color:#fff; font-size:1rem; padding:.55rem .6rem;">➕ {{ labels.ui_add_new }}</a>
+                    <a href="{{ url_for('report_data', part_code=code, section_key=PART_SECTIONS[code][0].key) }}"
+                       class="btn fw-semibold flex-fill" style="border:1.5px solid {{ part.color }}; color:{{ part.color }}; background:#fff; font-size:1rem; padding:.55rem .6rem;">📊 {{ labels.ui_view_report }}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<div class="card p-3 my-3" style="border:none; box-shadow:0 2px 10px rgba(11,46,79,.06);">
+    <div class="d-flex flex-wrap gap-3 justify-content-center align-items-center">
+
+        {% for p_key, p_label_key in [('last_month','ui_period_last_month'), ('this_month','ui_period_this_month'), ('quarter','ui_period_quarter'), ('half_year','ui_period_half_year'), ('year','ui_period_year')] %}
+        <a href="{{ url_for('dashboard', period=p_key, year=active_year) }}"
+           class="btn {{ 'btn-primary' if active_period == p_key else 'btn-outline-primary' }}" style="padding:0.5rem 1.6rem; font-size:0.95rem;">{{ labels[p_label_key] }}</a>
+        {% endfor %}
+        <select id="dashYearSelect" class="form-select" style="width:auto; padding:0.5rem 2rem 0.5rem 1rem; font-size:0.95rem;" onchange="changeYear(this.value)">
+            <option value="">{{ labels.ui_year_any }}</option>
+            {% for y in year_options %}
+            <option value="{{ y }}" {% if active_year == y|string %}selected{% endif %}>{{ y }}</option>
+            {% endfor %}
+        </select>
+        {% if active_period or active_year or date_from or date_to %}
+        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary" style="padding:0.5rem 1.6rem; font-size:0.95rem;">✕ {{ labels.ui_period_clear }}</a>
+        <span class="text-muted small ms-1">({{ date_from }} → {{ date_to }})</span>
+        {% endif %}
+    </div>
+</div>
+<script>
+function changeYear(year) {
+    var url = new URL(window.location.href);
+    if (year) { url.searchParams.set('year', year); } else { url.searchParams.delete('year'); }
+    if (!url.searchParams.get('period')) { url.searchParams.set('period', 'year'); }
+    window.location.href = url.toString();
+}
+</script>
+
+{% set province_colors = ['#145DA0', '#A62639', '#C98A1B', '#2E8B57', '#7952B3', '#D6336C', '#0891B2', '#B45309', '#4C6EF5', '#2F9E44', '#E8590C', '#AE3EC9'] %}
+<div class="row g-3 mt-2 flex-grow-1">
+    {% for code, part in PARTS.items() %}
+    <div class="col-md-3 col-6">
+        <div class="card h-100 p-3 d-flex flex-column" style="border:none; border-top: 4px solid {{ part.color }}; box-shadow:0 2px 10px rgba(11,46,79,.06);">
+            <h6 class="display-font fw-semibold mb-2" style="color:var(--navy); font-size:0.9rem;">{{ part.icon }} {{ labels[code + '_name'] }}=<span style="color:{{ part.color }};">{{ province_stats[code].rows|length }}</span><span class="text-muted small">({{ labels.ui_by_province }})</span></h6>
+            {% set stats = province_stats[code] %}
+            {% if stats.rows %}
+            <div class="d-flex flex-column gap-2" style="max-height:280px; overflow-y:auto; padding-right:4px;">
+                {% for r in stats.rows %}
+                <div class="pb-2" style="border-bottom:1px solid #F0F2F5;">
+                    <div class="d-flex justify-content-between" style="font-size:0.72rem;">
+                        <span class="fw-semibold text-truncate" style="max-width:70%;">{{ r.province }}</span>
+                        <span class="mono-font fw-bold" style="color:{{ province_colors[loop.index0 % province_colors|length] }};">{{ r.cnt }}</span>
+                    </div>
+                    <div class="rounded-pill" style="background:#EEF1F6; height:7px; overflow:hidden;">
+                        <div class="rounded-pill" style="height:7px; background:{{ province_colors[loop.index0 % province_colors|length] }};
+                             width:{{ ((r.cnt / stats.max_cnt * 100) if stats.max_cnt else 0) | round(1) }}%;
+                             transition:width .6s ease;"></div>
+                    </div>
+                    {% if r.breakdown %}
+                    <div class="d-flex flex-wrap gap-2 mt-1">
+                        {% for col in r.breakdown %}
+                        <div style="font-size:0.64rem;" class="text-muted">
+                            {% for b in col %}
+                            {% if b.group_key %}[{{ labels[code + '_' + b.group_key + '_name'] }}] {% endif %}<span class="fw-semibold" style="color:{{ part.color }};">{{ b.value | khr if b.field in CURRENCY_FIELDS else b.value }}</span> ({{ b.unit_label or labels['field_' + b.field] }}){% if not loop.last %} /{% endif %}
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-muted flex-grow-1 d-flex align-items-center justify-content-center" style="font-size:0.8rem;">{{ labels.ui_no_data }}</div>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+</div>
+{% endblock %}

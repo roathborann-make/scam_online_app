@@ -1,0 +1,193 @@
+{# ================= PHONE LAYOUT for the Summary page (only < 768px) ================= #}
+<style>
+@media (max-width: 767.98px) {
+  .m-table-wrap { display: none; }
+  body.m-show-table .m-table-wrap { display: block; }
+  body.m-show-table .m-cards { display: none !important; }
+  .mt { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .mt .nm { font-weight:700; font-size:1.02rem; flex:1; line-height:1.25; }
+  .mt .nm small { display:block; color:#6B7682; font-weight:400; font-size:.72rem; }
+  .mt .more { width:36px; height:36px; border-radius:10px; border:1px solid #CBD3DC; background:#fff; }
+  .msearch { display:flex; gap:6px; margin-bottom:8px; }
+  .msearch input { flex:1; border:1px solid #CBD3DC; border-radius:10px; padding:7px 10px; font-size:.85rem; }
+  .msearch button { border:1px solid #CBD3DC; border-radius:10px; background:#fff; padding:0 12px; }
+  .mper a, .mper select { border:1px solid #1E7FA8; color:#1E7FA8; background:#fff; border-radius:16px; padding:4px 12px; font-size:.8rem; text-decoration:none; }
+  .mper a.on { background:#1E7FA8; color:#fff; }
+  .mtot { background:var(--navy); color:#fff; border-radius:12px; padding:8px 12px; margin:8px 0 10px; font-size:.8rem; }
+  .mtot .g { display:grid; grid-template-columns:1fr 1fr; gap:3px 12px; margin-top:4px; }
+  .mtot .g div { display:flex; justify-content:space-between; gap:6px; }
+  .mtot .g b { color:var(--amber); white-space:nowrap; }
+  .mseg { display:flex; background:#E6EBF1; border-radius:10px; padding:3px; margin-bottom:10px; }
+  .mseg button { flex:1; border:none; background:none; padding:5px; border-radius:8px; font-size:.82rem; color:#556; }
+  .mseg button.on { background:#fff; color:var(--navy); font-weight:700; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+  .mcard { background:#fff; border-radius:14px; margin-bottom:10px; box-shadow:0 1px 3px rgba(0,0,0,.06); overflow:hidden; }
+  .mcard .ph { display:flex; align-items:center; padding:9px 12px; border-bottom:1px solid #EEF1F5; text-decoration:none; }
+  .mcard .ph .n { width:24px; height:24px; border-radius:50%; color:#fff; font-size:.72rem; display:flex; align-items:center; justify-content:center; margin-right:8px; flex:0 0 24px; }
+  .mcard .ph .pn { font-weight:700; color:var(--navy-deep); flex:1; }
+  .mcard .ph .pn small { font-weight:400; color:#6B7682; font-size:.7rem; margin-left:4px; }
+  .mcard .ph .go { font-size:.8rem; }
+  .mg { padding:8px 12px; } .mg + .mg { border-top:1px dashed #E1E6ED; }
+  .mg .gt { font-size:.72rem; font-weight:700; margin-bottom:5px; }
+  .mnums { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin-bottom:5px; }
+  .mnum { background:#F6F8FB; border-radius:8px; text-align:center; padding:4px 2px; }
+  .mnum b { display:block; color:var(--navy); font-size:.98rem; line-height:1.25; }
+  .mnum small { display:block; font-size:.62rem; color:#6B7682; line-height:1.2; }
+  .mnum.none b { color:#B5BDC6; font-weight:400; }
+  .mnum.wide { grid-column:1/-1; background:#FFF6D6; } .mnum.wide b { color:#5A3A00; font-size:1.05rem; }
+  .mline { font-size:.8rem; margin:3px 0; } .mline .l { font-size:.68rem; color:#6B7682; margin-right:4px; }
+  .mchipbox .tag-chip { font-size:.76rem; }
+  .mmore { font-size:.76rem; color:#1E7FA8; border:1px solid #D8E1EA; background:#fff; border-radius:10px; padding:1px 8px; }
+
+  .mtot2 { display:grid; grid-template-columns:repeat(auto-fit, minmax(78px, 1fr)); gap:6px; margin:8px 0 10px; }
+  .mtot2 > div { background:var(--navy); color:#fff; border-radius:12px; padding:7px 4px; text-align:center; min-width:0; }
+  .mtot2 > div.wide { grid-column:1/-1; }
+  .mtot2 b { display:block; color:var(--amber); font-size:1.1rem; line-height:1.2; font-variant-numeric:tabular-nums; }
+  .mtot2 small { font-size:.66rem; opacity:.85; display:block; line-height:1.25; }
+  .mlist { background:#fff; border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(0,0,0,.06); }
+  .mrow + .mrow { border-top:1px solid #EEF1F5; }
+  .mrow summary { list-style:none; display:flex; align-items:center; gap:10px; padding:11px 12px; cursor:pointer; }
+  .mrow summary::-webkit-details-marker { display:none; }
+  .mrow summary .n { width:22px; height:22px; border-radius:50%; background:#F1F4F8; font-size:.72rem; font-weight:700; display:flex; align-items:center; justify-content:center; flex:0 0 22px; }
+  .mrow summary .pv { flex:1; min-width:0; }
+  .mrow summary .pv b { display:block; color:var(--navy-deep); font-size:.92rem; }
+  .mrow summary .pv small { font-size:.74rem; color:#6B7682; }
+  .mrow summary .pv em, .mkv em { font-style:normal; color:var(--navy); font-weight:700; }
+  .mrow summary .ch { color:#9AA3AD; transition:transform .2s; }
+  .mrow[open] summary { background:#F8FAFC; } .mrow[open] summary .ch { transform:rotate(180deg); }
+  .mdet { padding:2px 12px 12px 44px; background:#F8FAFC; }
+  .mdet .mg { padding:6px 0; } .mdet .mg + .mg { border-top:1px dashed #E1E6ED; }
+  .mkv { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:.8rem; margin-bottom:4px; }
+  .mgo { display:inline-block; margin-top:8px; font-weight:600; font-size:.82rem; text-decoration:none; }
+}
+
+</style>
+<div class="m-only no-print">
+  <div class="mt">
+    <span style="font-size:1.5rem;">{{ part.icon }}</span>
+    <div class="nm" style="color:{{ part.color }};">{{ labels[part.code + '_name'] }}<small>{{ labels.ui_report_suffix }} (សង្ខេបតាមខេត្ត)</small></div>
+    <a href="{{ url_for('add_data', part_code=part.code, section_key=section.key) }}" class="btn btn-sm text-white fw-semibold" style="background:{{ part.color }}; border-radius:10px;">➕ {{ labels.ui_m_add }}</a>
+    <div class="dropdown">
+      <button class="more" data-bs-toggle="dropdown" type="button">⋯</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{{ url_for('report_detail', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to) }}">📋 មើលទាំងអស់ (Detail)</a></li>
+        <li><a class="dropdown-item" href="{{ url_for('export_summary_excel', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to) }}">⬇ Export Excel</a></li>
+        <li><a class="dropdown-item" href="{{ url_for('export_summary_pdf', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to) }}">📄 Export PDF</a></li>
+        {% if part.code in ('part1', 'part2', 'part3') and session.get('permission') in ('Admin', 'Editor') %}
+        <li><a class="dropdown-item" href="{{ url_for('import_excel') }}">📥 {{ labels.ui_m_import }}</a></li>
+        {% endif %}
+        <li><a class="dropdown-item" href="#" onclick="window.print(); return false;">🖨 Print</a></li>
+      </ul>
+    </div>
+  </div>
+  <form method="GET" class="msearch">
+    <input type="text" name="q" value="{{ q }}" placeholder="🔍 {{ labels.ui_search_placeholder }}">
+    {% if active_period %}<input type="hidden" name="period" value="{{ active_period }}">{% endif %}
+    {% if active_year %}<input type="hidden" name="year" value="{{ active_year }}">{% endif %}
+    <button type="submit">{{ labels.ui_search }}</button>
+  </form>
+  <div class="m-chips mper">
+    <a href="{{ url_for('report_data', part_code=part.code, section_key=section.key) }}" class="{{ 'on' if not active_period and not active_year }}">{{ labels.ui_m_all }}</a>
+    {% for p_key, p_label_key in [('last_month','ui_period_last_month'), ('this_month','ui_period_this_month'), ('quarter','ui_period_quarter'), ('half_year','ui_period_half_year'), ('year','ui_period_year')] %}
+    <a href="{{ url_for('report_data', part_code=part.code, section_key=section.key, period=p_key, year=active_year) }}" class="{{ 'on' if active_period == p_key }}">{{ labels[p_label_key] }}</a>
+    {% endfor %}
+    <select onchange="changeYear(this.value)">
+      <option value="">{{ labels.ui_year_any }}</option>
+      {% for y in year_options %}<option value="{{ y }}" {% if active_year == y|string %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+  </div>
+
+  {% set tl = [] %}
+  {% for grp in mobile_groups %}{% for f in grp.fields if f in numeric_fields and grand_total[f] %}{% set _ = tl.append(labels['field_' + f]) %}{% endfor %}{% endfor %}
+  <div class="mtot2">
+    {% for grp in mobile_groups %}{% for f in grp.fields if f in numeric_fields and grand_total[f] %}
+    <div class="{{ 'wide' if f in CURRENCY_FIELDS }}"><b>{{ grand_total[f] | khr if f in CURRENCY_FIELDS else grand_total[f] }}</b>
+      <small>{% if grp.label_keys and tl.count(labels['field_' + f]) > 1 %}{{ (labels[grp.label_keys[-1]] | short_group_label)[1:-1] }} · {% endif %}{{ labels['field_' + f] }}</small></div>
+    {% endfor %}{% endfor %}
+    <div><b>{{ summary_rows|length }}</b><small>{{ labels.ui_m_provinces }}</small></div>
+  </div>
+
+  <div class="mseg">
+    <button type="button" class="on" id="mSegCards" onclick="mSetView('cards')">📇 {{ labels.ui_m_list }}</button>
+    <button type="button" id="mSegTable" onclick="mSetView('table')">📋 {{ labels.ui_m_table }}</button>
+  </div>
+
+  <div class="m-cards mlist">
+  {% for r in summary_rows %}
+  {% set line = [] %}
+  {% for grp in mobile_groups %}{% for f in grp.fields if f in numeric_fields and r['sum_' + f] %}{% if line|length < 3 %}{% set _ = line.append((f, r['sum_' + f])) %}{% endif %}{% endfor %}{% endfor %}
+  <details class="mrow">
+    <summary>
+      <span class="n" style="color:{{ part.color }};">{{ loop.index }}</span>
+      <span class="pv"><b>{{ r.province }}</b>
+        <small>{% for f, v in line %}<em>{{ v | khr if f in CURRENCY_FIELDS else v }}</em> {{ labels['field_' + f] }}{% if not loop.last %} · {% endif %}{% else %}{{ labels.ui_no_data }}{% endfor %}{% if r.report_period %} · {{ r.report_period }}{% endif %}</small></span>
+      <span class="ch">▾</span>
+    </summary>
+    <div class="mdet">
+    {% for grp in mobile_groups %}
+    {% set tiles = grp.fields | select('in', numeric_fields) | list %}
+    {% set tiles = tiles + (grp.fields | select('in', nat_from_eth) | list) %}
+    {% set ns = namespace(any=false) %}
+    {% for f in tiles %}{% if (r['text_' + nat_from_eth[f]] | eth_distinct if f in nat_from_eth else r['sum_' + f]) %}{% set ns.any = true %}{% endif %}{% endfor %}
+    {% for f in grp.fields if f not in tiles %}
+      {% if (f == PART2_INCIDENT_FIELDS[0] and r.incidents) or (r['text_' + f] and r['text_' + f] not in ('គ្មាន', '0')) %}{% set ns.any = true %}{% endif %}
+    {% endfor %}
+    {% if ns.any %}
+    <div class="mg">
+      <div class="gt" style="color:{{ part.color }};">{% if grp.label_keys %}{% for k in grp.label_keys %}{{ labels[k] }}{% if not loop.last %} › {% endif %}{% endfor %}{% else %}{{ labels.ui_m_general }}{% endif %}</div>
+      {% set shown = [] %}
+      {% for f in grp.fields if f in tiles %}
+        {% if f in nat_from_eth %}{% set v = r['text_' + nat_from_eth[f]] | eth_distinct %}{% else %}{% set v = r['sum_' + f] %}{% endif %}
+        {% if v %}{% set _ = shown.append((f, v)) %}{% endif %}
+      {% endfor %}
+      {% if shown %}<div class="mkv">{% for f, v in shown %}<span><em>{{ v | khr if f in CURRENCY_FIELDS else v }}</em> {{ labels['field_' + f] }}</span>{% endfor %}</div>{% endif %}
+      {% for f in grp.fields if f not in tiles %}
+      {% set t = r['text_' + f] %}
+      {% if f in ETHNICITY_GENDER_FIELDS %}
+        {% if t %}<div class="mline"><span class="l">{{ labels['field_' + f] }}</span><span class="mchipbox">{{ t | eth_chips }}</span></div>{% endif %}
+      {% elif f == PART2_INCIDENT_FIELDS[0] and 'village' not in summary_fields %}
+        {% for inc in r.incidents %}
+        <div class="incident"><span class="inc-no">{{ loop.index }}</span><div>
+          <div class="inc-place">{{ inc[0] or '-' }}</div>
+          <div class="inc-addr">{% if inc[1] %}{{ labels.field_village }} {{ inc[1] }}{% endif %}{% if inc[2] %} · {{ labels.field_commune }} {{ inc[2] }}{% endif %}{% if inc[3] %} · {{ labels.field_district }} {{ inc[3] }}{% endif %}</div>
+        </div></div>
+        {% endfor %}
+      {% elif part.code == 'part4' and f in ('loc_voluntary', 'loc_suppressed') %}
+        {% if t and t not in ('គ្មាន', '0') %}<div class="mline">{{ t | loc_tags }}</div>{% endif %}
+      {% elif t %}
+        <div class="mline"><span class="l">{{ labels['field_' + f] }}</span>{{ t }}</div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endfor %}
+    <a class="mgo" style="color:{{ part.color }};" href="{{ url_for('report_detail', part_code=part.code, section_key=section.key, province=r.province, q=q, date_from=date_from, date_to=date_to) }}">📋 {{ labels.ui_m_detail }} ›</a>
+    </div>
+  </details>
+  {% else %}
+  <div class="text-center text-muted py-4">{{ labels.ui_no_data }}</div>
+  {% endfor %}
+  </div>
+</div>
+<script>
+function mSetView(v) {
+  document.body.classList.toggle('m-show-table', v === 'table');
+  document.getElementById('mSegCards').classList.toggle('on', v !== 'table');
+  document.getElementById('mSegTable').classList.toggle('on', v === 'table');
+  try { localStorage.setItem('scam_m_view', v); } catch (e) {}
+}
+document.addEventListener('DOMContentLoaded', function () {
+  var v = null; try { v = localStorage.getItem('scam_m_view'); } catch (e) {}
+  if (v === 'table') mSetView('table');
+  // long ethnicity lists: show the first 12 chips, rest behind "+N ទៀត"
+  document.querySelectorAll('.mchipbox').forEach(function (box) {
+    var chips = box.querySelectorAll('.tag-chip');
+    if (chips.length <= 12) return;
+    for (var i = 12; i < chips.length; i++) chips[i].style.display = 'none';
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'mmore';
+    b.textContent = '+' + (chips.length - 12) + ' {{ labels.ui_m_more }} ▾';
+    b.onclick = function () { chips.forEach(function (c) { c.style.display = ''; }); b.remove(); };
+    box.appendChild(b);
+  });
+});
+</script>

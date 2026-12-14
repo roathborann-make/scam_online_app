@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Manage Labels - Scam Online{% endblock %}
+{% block content %}
+<h5 class="fw-bold mb-3">🏷️ គ្រប់គ្រងឈ្មោះ (Manage Labels)</h5>
+<p class="text-muted small">កែឈ្មោះផ្នែក, ក្រុមរង, ប្រអប់, និងអក្សរនានា ចែកតាមផ្នែកនីមួយៗ។ ក្រុមនីមួយៗមានប៊ូតុងរក្សាទុករបស់ខ្លួន — រក្សាទុកតែក្រុមណាមួយក៏បាន មិនចាំបាច់រក្សាទុកទាំងអស់ក្នុងពេលតែមួយ។</p>
+
+<div class="card p-3 mb-3">
+    <h6 class="fw-bold mb-2">🖼️ {{ labels.ui_logo_heading }}</h6>
+    <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center justify-content-center bg-light rounded" style="width:70px; height:70px; border:1px solid #ddd;">
+            {% if app_logo %}
+            <img src="{{ url_for('uploaded_file', filename=app_logo) }}" style="max-width:100%; max-height:100%; object-fit:contain;">
+            {% else %}
+            <span style="font-size:1.8rem;">🛡️</span>
+            {% endif %}
+        </div>
+        <form method="POST" action="{{ url_for('upload_logo') }}" enctype="multipart/form-data" class="d-flex align-items-center gap-2">
+            <input type="file" name="logo" accept="image/*" class="form-control form-control-sm" style="max-width:260px;">
+            <button type="submit" class="btn btn-sm btn-primary">💾 {{ labels.ui_logo_upload_btn }}</button>
+        </form>
+        {% if app_logo %}
+        <form method="POST" action="{{ url_for('remove_logo') }}">
+            <button type="submit" class="btn btn-sm btn-outline-danger">🗑 {{ labels.ui_logo_remove_btn }}</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('save_option_list') }}">
+    <div class="card p-3 mb-3">
+        <h6 class="fw-bold mb-2">📋 បញ្ជីជម្រើស (សម្រាប់ប្រអប់ជនជាតិ/វត្ថុតាង)</h6>
+        <p class="text-muted small mb-2">មួយធាតុក្នុងមួយជួរ (ឬដកឃ្លាដោយក្បៀស) — បញ្ជីជនជាតិនេះប្រើរួមគ្នាសម្រាប់គ្រប់ប្រអប់ជនជាតិទាំងអស់ (Part 1 និង Part 2)។</p>
+        <div class="row g-3">
+            {% for key, info in OPTION_LIST_KEYS.items() %}
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">{{ info.label }} ({{ key }})</label>
+                <textarea name="{{ key }}" class="form-control form-control-sm" rows="4">{{ option_lists[key] | join('\n') }}</textarea>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="d-flex justify-content-end mt-2">
+            <button type="submit" class="btn btn-sm btn-primary px-4">💾 រក្សាទុកបញ្ជីជម្រើស</button>
+        </div>
+    </div>
+</form>
+
+{% for pg in part_groups %}
+<form method="POST">
+    <div class="card p-3 mb-3" style="border-top: 4px solid {{ PARTS[pg.code].color }};">
+        <h6 class="fw-bold mb-3" style="color: {{ PARTS[pg.code].color }};">{{ PARTS[pg.code].icon }} {{ pg.part_name_value }} ({{ pg.code }})</h6>
+
+        <div class="row g-3 mb-2">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">ឈ្មោះផ្នែកធំ (Part Name)</label>
+                <input type="text" name="label_{{ pg.part_name_key }}" class="form-control form-control-sm" value="{{ pg.part_name_value }}">
+            </div>
+            {% for sk in pg.section_keys %}
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">ឈ្មោះផ្នែកខាងក្នុង (Section)</label>
+                <input type="text" name="label_{{ sk }}" class="form-control form-control-sm" value="{{ labels[sk] }}">
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if pg.group_keys %}
+        <div class="row g-3 mb-2">
+            {% for gk in pg.group_keys %}
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">ក្រុមរង (Group)</label>
+                <input type="text" name="label_{{ gk }}" class="form-control form-control-sm" value="{{ labels[gk] }}">
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="row g-2 mb-3">
+            {% for fk in pg.field_keys %}
+            <div class="col-md-3 col-6">
+                <label class="form-label small">{{ fk }}</label>
+                <input type="text" name="label_{{ fk }}" class="form-control form-control-sm" value="{{ labels[fk] }}">
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-sm px-4" style="background:{{ PARTS[pg.code].color }}; color:#fff; border:none;">💾 រក្សាទុក {{ pg.part_name_value }}</button>
+        </div>
+    </div>
+</form>
+{% endfor %}
+
+<form method="POST">
+    <div class="card p-3 mb-3">
+        <h6 class="fw-bold mb-2">អក្សរទូទៅ/ចំណងជើង (General UI Text)</h6>
+        <div class="row g-3 mb-3">
+            {% for key, value in ui_labels.items() %}
+            <div class="col-md-3">
+                <label class="form-label small">{{ key }}</label>
+                <input type="text" name="label_{{ key }}" class="form-control form-control-sm" value="{{ value }}">
+            </div>
+            {% endfor %}
+        </div>
+        <div class="d-flex justify-content-end">
+            <button type="submit" class="btn btn-primary btn-sm px-4">💾 រក្សាទុក អក្សរទូទៅ</button>
+        </div>
+    </div>
+</form>
+{% endblock %}

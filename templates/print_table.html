@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Khmer:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  body { font-family: 'Noto Sans Khmer', 'Khmer OS Siemreap', sans-serif; margin: 0; color: #000; }
+  .bar { position: sticky; top: 0; background: #0B2E4F; color: #fff; padding: 10px 14px; display: flex; gap: 10px; align-items: center; }
+  .bar button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 0; cursor: pointer; }
+  .bar .go { background: #F2B01E; color: #0B2E4F; font-weight: 700; }
+  .page { padding: 10px 14px; }
+  h1 { font-size: 15pt; text-align: center; margin: 4px 0; }
+  .note { text-align: center; font-size: 9pt; margin: 2px 0 4px; }
+  .count { font-size: 9pt; margin: 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 8pt; table-layout: auto; }
+  th, td { border: 1px solid #555; padding: 3px 4px; text-align: center; vertical-align: middle; word-break: break-word; }
+  thead th { background: #145DA0; color: #fff; }
+  thead tr.grp th { background: #0B2E4F; }
+  thead tr.grp th.g { background: #B8860B; }
+  tr.total td { background: #0B2E4F; color: #fff; font-weight: 700; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @media print { .bar { display: none; } .page { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar"><b style="flex:1">🖨 {{ title }}</b><button class="go" onclick="window.print()">💾 Save as PDF / បោះពុម្ព</button><button onclick="history.back()">✕</button></div>
+<div class="page">
+  <h1>{{ title }}</h1>
+  {% if print_note %}<div class="note">{{ print_note }}</div>{% endif %}
+  <div class="count">{{ total_label }}: {{ count }}</div>
+  <table>
+    <thead>
+      {% if group_plan %}
+      <tr class="grp">{% for g in group_plan %}<th colspan="{{ g[1] }}" class="{{ 'g' if g[0] }}">{{ labels[g[0]] if g[0] else '' }}</th>{% endfor %}</tr>
+      {% endif %}
+      <tr>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      <tr class="total">{% for t in total_row %}<td colspan="{{ t[1] }}">{{ t[0] }}</td>{% endfor %}</tr>
+      {% for r in body_rows %}<tr>{% for v in r %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+<script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 600); });</script>
+</body>
+</html>

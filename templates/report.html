@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}{{ labels[part.code + '_section_name'] }} - របាយការណ៍{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print flex-wrap gap-2"
+     style="background: linear-gradient(90deg, #E8F0FE 0%, #E3FBF8 100%); padding: .7rem 1rem; border-radius: 8px; border-left: 4px solid {{ part.color }};">
+    <h5 class="mb-0 fw-bold" style="color: {{ part.color }};">{{ part.icon }} {{ labels[part.code + '_name'] }} — {{ labels[part.code + '_section_name'] }} — {{ labels.ui_report_suffix }}
+        {% if province %}<span class="badge" style="background:{{ part.color }};">📍 {{ province }}</span>{% endif %}
+    </h5>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('add_data', part_code=part.code, section_key=section.key) }}" class="btn btn-sm btn-success">➕ {{ labels.ui_add_new }}</a>
+        <button onclick="syncPrintText(); window.print();" class="btn btn-sm btn-outline-dark">🖨 Print Preview</button>
+        <a href="{{ url_for('export_excel', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to, province=province) }}" class="btn btn-sm btn-outline-secondary" onclick="return appendPrintTextToLink(this)">⬇ Export Excel</a>
+        <a href="{{ url_for('export_pdf', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to, province=province) }}" class="btn btn-sm btn-outline-danger" onclick="return appendPrintTextToLink(this)">📄 Export PDF</a>
+        <a href="{{ url_for('report_data', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to) }}" class="btn btn-sm btn-secondary">⬅ {{ labels.ui_back }}</a>
+    </div>
+</div>
+
+{% include "_total_card.html" %}
+
+<div class="card p-2 mb-2 no-print">
+    <form method="GET" class="d-flex align-items-center gap-2 toolbar-row">
+        <input type="text" name="q" class="form-control form-control-sm" style="width:160px;" placeholder="{{ labels.ui_search_placeholder }}" value="{{ q }}">
+        <input type="hidden" name="province" value="{{ province }}">
+
+        <div class="input-group input-group-sm" style="width:150px;">
+            <input type="text" name="date_from" id="dateFromText" class="form-control form-control-sm" placeholder="dd-mm-yyyy" value="{{ date_from }}">
+            <button type="button" class="btn btn-outline-secondary" onclick="openPicker('dateFromText','dateFromPicker')">📅</button>
+        </div>
+        <span class="text-muted">→</span>
+        <div class="input-group input-group-sm" style="width:150px;">
+            <input type="text" name="date_to" id="dateToText" class="form-control form-control-sm" placeholder="dd-mm-yyyy" value="{{ date_to }}">
+            <button type="button" class="btn btn-outline-secondary" onclick="openPicker('dateToText','dateToPicker')">📅</button>
+        </div>
+        <input type="date" id="dateFromPicker" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;">
+        <input type="date" id="dateToPicker" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;">
+
+        <button type="submit" class="btn btn-sm btn-primary">🔍 {{ labels.ui_search }}</button>
+        <a href="{{ url_for('report_detail', part_code=part.code, section_key=section.key, province=province) }}" class="btn btn-sm btn-outline-dark">Clear</a>
+
+        <div style="flex:1 1 auto;"></div>
+
+        <div class="btn-group btn-group-sm">
+            <button type="button" id="reportFontDec" class="btn btn-outline-secondary" title="Decrease text size">A<sub>−</sub></button>
+            <button type="button" id="reportFontReset" class="btn btn-outline-secondary" title="Reset text size">A</button>
+            <button type="button" id="reportFontInc" class="btn btn-outline-secondary" title="Increase text size">A<sup>+</sup></button>
+        </div>
+        <button type="button" id="reportFitColumns" class="btn btn-sm btn-outline-secondary" title="Show all columns, fit to screen">📐 Fit</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#reportColumnModal">⚙️ Columns</button>
+    </form>
+</div>
+
+<div class="modal fade" id="reportColumnModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title">Show / Hide &amp; Reorder Columns</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small">Check to show a column. Use ↑ ↓ to reorder.</p>
+                <ul class="list-group" id="reportColumnList">
+                    {% for f in fields %}
+                    <li class="list-group-item d-flex align-items-center gap-2" data-field="{{ f }}">
+                        <input type="checkbox" class="form-check-input column-toggle" data-field="{{ f }}" checked>
+                        <span class="flex-grow-1">{{ labels['field_' + f] }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary col-move-up">↑</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary col-move-down">↓</button>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-danger column-settings-reset">Reset to Default</button>
+                <button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="print-only text-center mb-2">
+    <div id="printHeaderDisplay" class="fw-bold" style="font-size:1.1rem;"></div>
+    <div id="printNoteDisplay" class="fst-italic small"></div>
+</div>
+
+<div class="table-responsive" data-top-scroll="1">
+    <table id="reportTable" class="table table-bordered table-sm table-hover bg-white mb-0" style="border-collapse:separate; border-spacing:0;">
+        <colgroup>
+            <col data-field="no" style="width:50px;">
+            {% for f in fields %}
+            <col data-field="{{ f }}">
+            {% endfor %}
+            <col style="width:80px;">
+        </colgroup>
+        <thead>
+            {% if header_plan %}
+            <tr class="stick-0" data-sticky-top="0" style="height:46px;">
+                <th rowspan="2" data-resize="no" class="align-middle text-center" style="background:var(--navy-deep); color:#fff; border-color:var(--navy-deep);">{{ labels.ui_col_no }}</th>
+                {% for key, span in header_plan %}
+                {% if key %}
+                <th colspan="{{ span }}" class="text-center fw-bold" title="{{ labels[key] }}"
+                    style="background: {{ part.color }}; {% if loop.index0 % 2 == 1 %}filter:brightness(0.8);{% endif %} color:#fff; border: 2px solid var(--gold); border-bottom: none; font-size:0.82rem; padding:8px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    {{ labels[key] }}
+                </th>
+                {% else %}
+                <th colspan="{{ span }}" style="background:var(--navy-deep); border: 2px solid var(--gold); border-bottom: none;"></th>
+                {% endif %}
+                {% endfor %}
+                <th rowspan="2" class="align-middle text-center no-print" style="background:var(--navy-deep); color:#fff; border-color:var(--navy-deep);">{{ labels.ui_col_action }}</th>
+            </tr>
+            <tr class="stick-1 field-head" data-sticky-top="46" style="height:46px;">
+                {% for f in fields %}
+                <th data-field="{{ f }}" class="text-center">{{ labels['field_' + f] }}</th>
+                {% endfor %}
+            </tr>
+            {% else %}
+            <tr class="stick-0" data-sticky-top="0" style="height:46px;">
+                <th data-resize="no" class="text-center" style="background:var(--navy-deep); color:#fff;">{{ labels.ui_col_no }}</th>
+                {% for f in fields %}
+                <th data-field="{{ f }}" class="text-center" style="background:{{ part.color }}; color:#fff;">{{ labels['field_' + f] }}</th>
+                {% endfor %}
+                <th class="text-center no-print" style="background:var(--navy-deep); color:#fff;">{{ labels.ui_col_action }}</th>
+            </tr>
+            {% endif %}
+            <tr class="{{ 'stick-2' if header_plan else 'stick-1' }}" data-sticky-top="{{ 92 if header_plan else 46 }}" style="height:46px;">
+                <td class="text-center fw-bold" style="background:var(--navy); color:var(--amber); border-color:var(--gold);">សរុប / TOTAL</td>
+                {% for f in fields %}
+                <td data-field="{{ f }}" class="text-center fw-bold" style="background:var(--navy); color:var(--amber); border-color:var(--gold);">
+                    {% if f in numeric_fields and column_totals[f] %}{{ column_totals[f] | khr if f in CURRENCY_FIELDS else column_totals[f] }}{% endif %}
+                </td>
+                {% endfor %}
+                <td class="no-print" style="background:var(--navy); border-color:var(--gold);"></td>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in rows %}
+            <tr class="row-divided">
+                <td>{{ loop.index }}</td>
+                {% for f in fields %}
+                {% if part.code == 'part4' and f in ('loc_voluntary', 'loc_suppressed') %}
+                <td data-field="{{ f }}" class="cell-tags">{{ r[f] | loc_tags }}</td>
+                {% elif f == 'province' %}
+                <td data-field="{{ f }}" class="cell-province">{{ r[f] or '' }}</td>
+                {% elif r[f] in (None, '') or (part.code == 'part4' and f in numeric_fields and r[f] in ('0', 0)) %}
+                <td data-field="{{ f }}" class="cell-num"><span class="cell-none">{{ 'គ្មាន' if part.code == 'part4' else '-' }}</span></td>
+                {% elif f in CURRENCY_FIELDS %}
+                <td data-field="{{ f }}" class="cell-num money">{{ r[f] | khr }}</td>
+                {% elif f in ETHNICITY_GENDER_FIELDS %}
+                <td data-field="{{ f }}" class="cell-tags">{{ r[f] | eth_chips }}</td>
+                {% elif f in numeric_fields %}
+                <td data-field="{{ f }}" class="cell-num{% if f == 'total_locations' %} cell-total{% endif %}">{{ r[f] }}</td>
+                {% else %}
+                <td data-field="{{ f }}">{{ r[f] }}</td>
+                {% endif %}
+                {% endfor %}
+                <td class="no-print text-nowrap action-col">
+                    <a href="{{ url_for('edit_data', part_code=part.code, section_key=section.key, record_id=r.id) }}" class="btn btn-sm btn-outline-primary">✏️</a>
+                    <form method="POST" action="{{ url_for('delete_data', part_code=part.code, section_key=section.key, record_id=r.id) }}" style="display:inline;" onsubmit="return confirm('{{ labels.ui_confirm_delete }}');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">🗑</button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="{{ fields|length + 2 }}" class="text-center text-muted">{{ labels.ui_no_data }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+function openPicker(textId, pickerId) {
+    var picker = document.getElementById(pickerId);
+    var text = document.getElementById(textId);
+    if (!picker) return;
+    if (text && text.value) {
+        var parts = text.value.split('-');
+        if (parts.length === 3) picker.value = parts[2] + '-' + parts[1] + '-' + parts[0];
+    }
+    if (typeof picker.showPicker === 'function') {
+        picker.showPicker();
+    } else {
+        picker.focus();
+        picker.click();
+    }
+}
+(function() {
+    [['dateFromText', 'dateFromPicker'], ['dateToText', 'dateToPicker']].forEach(function(pair) {
+        var text = document.getElementById(pair[0]);
+        var picker = document.getElementById(pair[1]);
+        if (!text || !picker) return;
+        picker.addEventListener('change', function() {
+            var parts = (picker.value || '').split('-');
+            if (parts.length === 3) text.value = parts[2] + '-' + parts[1] + '-' + parts[0];
+        });
+    });
+})();
+</script>
+
+<script>
+// Live filter: as soon as 2+ characters are typed, instantly hide/show
+// already-loaded rows client-side (no page reload needed). Pressing
+// Search/Enter still does the full server-side search across all
+// records, not just the ones currently on screen.
+(function() {
+    var searchInput = document.querySelector('input[name="q"]');
+    var table = document.getElementById('reportTable');
+    if (!searchInput || !table) return;
+    var tbody = table.querySelector('tbody');
+    if (!tbody) return;
+    var allRows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+    searchInput.addEventListener('input', function() {
+        var val = searchInput.value.trim().toLowerCase();
+        allRows.forEach(function(row) {
+            if (val.length < 2) {
+                row.style.display = '';
+                return;
+            }
+            var text = row.textContent.toLowerCase();
+            row.style.display = text.indexOf(val) !== -1 ? '' : 'none';
+        });
+    });
+})();
+</script>
+
+<script>
+// Print Header / Print Note: a small pair of typing boxes (hidden when
+// actually printing) that let the person set a one-off title/note for
+// THIS print or export, shown at the top of the printed page and in the
+// exported Excel/PDF file - without changing the page's permanent title
+// or needing a Labels-page edit for something that's often different
+// every time (a specific inspection date, a reviewing officer's name...).
+function syncPrintText() {
+    var headerEl = document.getElementById('printHeaderInput');
+    var noteEl = document.getElementById('printNoteInput');
+    var headerDisplay = document.getElementById('printHeaderDisplay');
+    var noteDisplay = document.getElementById('printNoteDisplay');
+    if (headerDisplay) headerDisplay.textContent = headerEl ? headerEl.value : '';
+    if (noteDisplay) noteDisplay.textContent = noteEl ? noteEl.value : '';
+}
+function appendPrintTextToLink(link) {
+    var headerEl = document.getElementById('printHeaderInput');
+    var noteEl = document.getElementById('printNoteInput');
+    var header = headerEl ? headerEl.value.trim() : '';
+    var note = noteEl ? noteEl.value.trim() : '';
+    if (!header && !note) return true;
+    var url = new URL(link.href, window.location.origin);
+    if (header) url.searchParams.set('print_header', header);
+    if (note) url.searchParams.set('print_note', note);
+    link.href = url.toString();
+    return true;
+}
+syncPrintText();
+</script>
+<script>
+(function() {
+    var allFields = {{ fields | tojson }};
+    var storageBase = 'scamapp_' + {{ (UI_STRUCTURE_VERSION + '_' + part.code + '_' + section.key + '_' + fields_version) | tojson }};
+    initColumnSettings('reportTable', 'reportColumnList', storageBase + '_columns', allFields.slice(), allFields.slice(), storageBase + '_widths');
+    initColumnResize('reportTable', storageBase + '_widths');
+    initFontSizeControl('reportTable', storageBase + '_fontsize', 'reportFontInc', 'reportFontDec', 'reportFontReset');
+    initFitColumnsButton('reportFitColumns', 'reportTable', storageBase + '_columns', storageBase + '_widths', allFields);
+    initFreezePane('reportTable', 1);
+})();
+</script>
+{% endblock %}

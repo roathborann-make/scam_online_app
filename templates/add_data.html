@@ -1,0 +1,915 @@
+{% extends "base.html" %}
+{% block title %}{{ labels[part.code + '_section_name'] }} - {{ 'បញ្ចូលទិន្នន័យ' if mode == 'add' else 'កែប្រែទិន្នន័យ' }}{% endblock %}
+{% block mobile_nav %}{% endblock %}
+{% block content %}
+<style>
+@media (max-width: 767.98px) {
+  body { padding-bottom: 0; }
+  form { counter-reset: msec; }
+  .m-sec { border-radius: 14px !important; border: none; border-left: 4px solid var(--pc) !important; box-shadow: 0 1px 3px rgba(0,0,0,.06); padding: 10px 12px !important; }
+  .m-sec-title { display: flex !important; align-items: center; gap: 8px; font-weight: 700; color: var(--pc) !important; font-size: .95rem !important; margin-bottom: 6px !important; }
+  .m-sec-title::before { counter-increment: msec; content: counter(msec); width: 22px; height: 22px; border-radius: 50%; background: var(--pc);
+                         color: #fff; font-size: .72rem; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 22px; }
+  .m-sec .row > .col { flex: 1 0 30%; }
+  .m-sec .row > .col.m-full { flex: 0 0 100%; }
+  .m-sec .form-control, .m-sec .form-select { font-size: 16px; min-height: 42px; border-radius: 10px; }
+  .m-sec .form-label { font-size: .78rem; }
+  .m-savebar { position: sticky; bottom: 0; z-index: 20; background: #fff; margin: 8px -12px 0 !important; padding: 10px 12px;
+               border-top: 1px solid #E1E6ED; box-shadow: 0 -2px 8px rgba(0,0,0,.06); gap: 8px !important; flex-direction: row-reverse; }
+  .m-savebar .btn { padding: 11px 10px !important; border-radius: 12px; font-weight: 700; }
+  .m-savebar .btn[type=submit] { flex: 1; }
+}
+</style>
+
+<div class="m-only mb-2" style="display:none;">
+  <div class="d-flex align-items-center gap-2">
+    <span style="font-size:1.5rem;">{{ part.icon }}</span>
+    <div class="flex-grow-1 fw-bold" style="color:{{ part.color }}; line-height:1.25;">{{ labels[part.code + '_name'] }}
+      <div class="small fw-normal text-muted">{{ ('➕ ' + labels.ui_add_title_new) if mode == 'add' else ('✏️ ' + labels.ui_add_title_edit) }}</div></div>
+    <a href="{{ url_for('report_data', part_code=part.code, section_key=section.key) }}" class="btn btn-sm" style="border:1px solid {{ part.color }}; color:{{ part.color }}; border-radius:10px;">📊 {{ labels.ui_m_report }}</a>
+  </div>
+</div>
+<div class="d-flex justify-content-between align-items-center mb-2 d-only">
+    <h6 class="mb-0 fw-bold" style="color: {{ part.color }};">
+        {{ part.icon }} {{ labels[part.code + '_name'] }} — {{ labels[part.code + '_section_name'] }}
+        — {{ ('➕ ' + labels.ui_add_title_new) if mode == 'add' else ('✏️ ' + labels.ui_add_title_edit) }}
+    </h6>
+    <a href="{{ url_for('report_data', part_code=part.code, section_key=section.key) }}" class="btn btn-sm btn-outline-secondary">📊 {{ labels.ui_report_suffix }}</a>
+</div>
+
+<form method="POST" enctype="multipart/form-data">
+    {# photo + remark: desktop only - hidden on phones (values still kept/submitted) #}
+    <div class="card p-3 mb-2 d-only" style="background:#FFF9DB; border-color:#F5E3A0;">
+        <div class="row g-3">
+            <div class="col-md-3 text-center">
+                <label class="form-label small fw-semibold mb-1 d-block">📷 {{ labels.ui_photo_label }}</label>
+                <div id="photoGallery" class="d-flex flex-wrap gap-2 mb-2 justify-content-center align-content-start"
+                     style="height:174px; overflow-y:auto; border:1px dashed #ccc; border-radius:6px; padding:6px; background:#fff;"></div>
+                <label for="photoInput" class="btn btn-sm btn-outline-secondary w-100" style="cursor:pointer;">
+                    ➕ {{ labels.ui_photo_placeholder }}
+                </label>
+                <input type="file" id="photoInput" name="photo" accept="image/*" multiple
+                       class="visually-hidden" onchange="handleNewPhotos(this)">
+                <input type="hidden" name="existing_photos" id="existingPhotosField"
+                       value="{{ (record.file_photo or '') if record else '' }}">
+            </div>
+            <div id="photoLightbox" onclick="closePhotoLightbox()"
+                 style="display:none; position:fixed; z-index:2000; inset:0; background:rgba(0,0,0,0.85); cursor:zoom-out; align-items:center; justify-content:center; flex-direction:column;">
+                <span onclick="closePhotoLightbox()" style="position:absolute; top:14px; right:22px; color:#fff; font-size:32px; cursor:pointer; line-height:1;">&times;</span>
+                <img id="photoLightboxImg" src="" style="max-width:92vw; max-height:88vh; border-radius:6px; box-shadow:0 4px 24px rgba(0,0,0,0.5);">
+            </div>
+            {% if 'remark' in fields %}
+            <div class="col-md-9">
+                <label class="form-label small fw-semibold mb-1">📝 {{ labels['field_remark'] }}</label>
+                <textarea name="remark" class="form-control" style="resize:vertical; height:220px; background:#FFFDF3;"
+                          placeholder="សំគាល់...">{{ record.remark if record else '' }}</textarea>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if ungrouped_fields %}
+    <div class="card p-2 mb-2 m-sec" style="--pc:{{ part.color }};">
+        <div class="m-sec-title m-only">{{ labels.ui_m_general }}</div>
+        <div class="row g-2">
+            {% for f in ungrouped_fields %}
+            {% if f in MULTI_ENTRY_FIELDS %}
+            <div class="col-md-4 col-12">
+                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
+                    <input type="text" id="{{ f }}_name" class="form-control form-control-sm" list="{{ f }}_datalist"
+                           placeholder="{{ labels.ui_select_placeholder }}" autocomplete="off" style="flex:1 1 140px; min-width:100px;">
+                    <datalist id="{{ f }}_datalist">
+                        {% for opt in MULTI_ENTRY_OPTIONS[f] %}
+                        <option value="{{ opt }}">
+                        {% endfor %}
+                    </datalist>
+                    <input type="number" id="{{ f }}_count" class="form-control form-control-sm" placeholder="{{ labels.ui_count_placeholder }}" style="width:80px; flex:0 0 80px;"
+                           onkeypress="if(event.key==='Enter'){event.preventDefault(); addMultiEntry('{{ f }}');}">
+                    <button type="button" class="btn btn-sm btn-outline-primary" style="flex:0 0 auto;" onclick="addMultiEntry('{{ f }}')">➕</button>
+                </div>
+                <div id="{{ f }}_list" class="d-flex flex-wrap gap-1 mb-1"></div>
+                <input type="hidden" name="{{ f }}" id="{{ f }}" value="{{ record[f] if record else '' }}">
+            </div>
+            {% elif f in ETHNICITY_GENDER_FIELDS %}
+            <div class="col-md-5 col-12">
+                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }} (ប/ស)</label>
+                <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
+                    <select id="{{ f }}_name" class="form-select form-select-sm" style="flex:1 1 140px; min-width:100px;">
+                        <option value="">{{ labels.ui_select_placeholder }}</option>
+                        {% for opt in MULTI_ENTRY_OPTIONS[f] %}
+                        <option value="{{ opt }}">{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="number" id="{{ f }}_m" class="form-control form-control-sm" placeholder="{{ labels.ui_gender_male }}" title="{{ labels.ui_gender_male_hint }}" style="width:60px; flex:0 0 60px;">
+                    <input type="number" id="{{ f }}_f" class="form-control form-control-sm" placeholder="{{ labels.ui_gender_female }}" title="{{ labels.ui_gender_female_hint }}" style="width:60px; flex:0 0 60px;"
+                           onkeypress="if(event.key==='Enter'){event.preventDefault(); addEthnicityGenderEntry('{{ f }}');}">
+                    <button type="button" class="btn btn-sm btn-outline-primary" style="flex:0 0 auto;" onclick="addEthnicityGenderEntry('{{ f }}')">➕</button>
+                </div>
+                <div id="{{ f }}_list" class="d-flex flex-wrap gap-1 mb-1"></div>
+                <input type="hidden" name="{{ f }}" id="{{ f }}" value="{{ record[f] if record else '' }}">
+            </div>
+            {% elif f in WIDE_TEXTAREA_FIELDS %}
+            <div class="col-md-3 col-6">
+                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <textarea name="{{ f }}" class="form-control form-control-sm" rows="4"
+                          placeholder="{{ 'ក្រុង... : ១០ទីតាំង&#10;ស្រុក... : ៣ទីតាំង' if f == 'loc_suppressed' else ('១. ០២នាក់&#10;២. ០១នាក់' if f in ('action_court', 'action_no_court') else '១. ...&#10;២. ...') }}">{{ record[f] if record else '' }}</textarea>
+            </div>
+            {% else %}
+            <div class="col-md-2 col-6">
+                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                {% if f == 'record_date' %}
+                <div class="input-group input-group-sm">
+                    <input type="text" name="record_date" id="dateInText" class="form-control form-control-sm" placeholder="dd-mm-yyyy"
+                           value="{{ record.record_date if record else '' }}">
+                    <button type="button" class="btn btn-outline-secondary" title="ជ្រើសកាលបរិច្ឆេទ" onclick="openDateInPicker('dateInText', 'dateInPicker')">📅</button>
+                </div>
+                <input type="date" id="dateInPicker" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;">
+                {% elif f in ('period_from', 'period_to') %}
+                {% set cur_month, cur_year = (record[f].split(' ') if record and record[f] and ' ' in record[f] else ('', '')) %}
+                <div class="d-flex gap-1">
+                    <select id="{{ f }}_month" class="form-select form-select-sm" onchange="combinePeriod('{{ f }}')">
+                        <option value="">{{ labels.ui_select_placeholder }}</option>
+                        {% for m in KHMER_MONTHS %}
+                        <option value="{{ m }}" {% if m == cur_month %}selected{% endif %}>{{ m }}</option>
+                        {% endfor %}
+                    </select>
+                    <select id="{{ f }}_year" class="form-select form-select-sm" style="max-width:90px;" onchange="combinePeriod('{{ f }}')">
+                        <option value="">--</option>
+                        {% for y in year_options %}
+                        <option value="{{ y }}" {% if y|string == cur_year %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <input type="hidden" name="{{ f }}" id="{{ f }}" value="{{ record[f] if record else '' }}">
+                {% elif f == 'province' %}
+                <select name="province" id="provinceSelect" class="form-select form-select-sm" onchange="onProvinceChange()">
+                    <option value="">{{ labels.ui_select_placeholder }}</option>
+                    {% for p in PROVINCES %}
+                    <option value="{{ p }}" {% if record and record.province == p %}selected{% endif %}>{{ p }}</option>
+                    {% endfor %}
+                </select>
+                {% elif f == 'district' %}
+                <select name="district" id="districtSelect" class="form-select form-select-sm" onchange="onDistrictChange()">
+                    <option value="">{{ labels.ui_select_province_first }}</option>
+                </select>
+                {% elif f == 'commune' %}
+                <select name="commune" id="communeSelect" class="form-select form-select-sm" onchange="onCommuneChange()">
+                    <option value="">{{ labels.ui_select_district_first }}</option>
+                </select>
+                {% elif f == 'village' %}
+                <select name="village" id="villageSelect" class="form-select form-select-sm">
+                    <option value="">{{ labels.ui_select_commune_first }}</option>
+                </select>
+                {% elif f == 'offense_detail' %}
+                <textarea name="{{ f }}" class="form-control form-control-sm" rows="1">{{ record[f] if record else '' }}</textarea>
+                {% elif f in ('total_locations', 'voluntary_count', 'court_count', 'no_court_count') %}
+                <input type="number" name="{{ f }}" class="form-control form-control-sm" placeholder="{{ 'បើគ្មានលម្អិត' if f != 'total_locations' else '' }}" value="{{ record[f] if record else '' }}">
+                {% else %}
+                <input type="text" name="{{ f }}" class="form-control form-control-sm" value="{{ record[f] if record else '' }}"
+                       {% if f in ('people_count', 'nationality', 'admin_people', 'admin_nationality', 'g22_people', 'g22_nationality') %}oninput="updateTrioSummaryFor('{{ f }}')"{% endif %}>
+                {% endif %}
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if groups %}
+    {% for g in groups %}
+    <div class="card p-3 mb-2 m-sec" style="border-left: 4px solid {{ part.color }}; --pc:{{ part.color }};">
+        <div class="fw-bold mb-1 m-sec-title" style="color: {{ part.color }}; font-size:0.85rem;">{{ labels[part.code + '_' + g.key + '_name'] }}</div>
+        {% if g.fields %}
+        <div class="row g-2">
+            {% for f in g.fields %}
+            {% if f in MULTI_ENTRY_FIELDS %}
+            <div class="col-md-4 col-12">
+                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
+                    <input type="text" id="{{ f }}_name" class="form-control form-control-sm" list="{{ f }}_datalist"
+                           placeholder="{{ labels.ui_select_placeholder }}" autocomplete="off" style="flex:1 1 140px; min-width:100px;">
+                    <datalist id="{{ f }}_datalist">
+                        {% for opt in MULTI_ENTRY_OPTIONS[f] %}
+                        <option value="{{ opt }}">
+                        {% endfor %}
+                    </datalist>
+                    <input type="number" id="{{ f }}_count" class="form-control form-control-sm" placeholder="{{ labels.ui_count_placeholder }}" style="width:80px; flex:0 0 80px;"
+                           onkeypress="if(event.key==='Enter'){event.preventDefault(); addMultiEntry('{{ f }}');}">
+                    <button type="button" class="btn btn-sm btn-outline-primary" style="flex:0 0 auto;" onclick="addMultiEntry('{{ f }}')">➕</button>
+                </div>
+                <div id="{{ f }}_list" class="d-flex flex-wrap gap-1 mb-1"></div>
+                <input type="hidden" name="{{ f }}" id="{{ f }}" value="{{ record[f] if record else '' }}">
+            </div>
+            {% elif f in ETHNICITY_GENDER_FIELDS %}
+            <div class="col-md-5 col-12">
+                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }} (ប/ស)</label>
+                <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
+                    <select id="{{ f }}_name" class="form-select form-select-sm" style="flex:1 1 140px; min-width:100px;">
+                        <option value="">{{ labels.ui_select_placeholder }}</option>
+                        {% for opt in MULTI_ENTRY_OPTIONS[f] %}
+                        <option value="{{ opt }}">{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                    <input type="number" id="{{ f }}_m" class="form-control form-control-sm" placeholder="{{ labels.ui_gender_male }}" title="{{ labels.ui_gender_male_hint }}" style="width:60px; flex:0 0 60px;">
+                    <input type="number" id="{{ f }}_f" class="form-control form-control-sm" placeholder="{{ labels.ui_gender_female }}" title="{{ labels.ui_gender_female_hint }}" style="width:60px; flex:0 0 60px;"
+                           onkeypress="if(event.key==='Enter'){event.preventDefault(); addEthnicityGenderEntry('{{ f }}');}">
+                    <button type="button" class="btn btn-sm btn-outline-primary" style="flex:0 0 auto;" onclick="addEthnicityGenderEntry('{{ f }}')">➕</button>
+                </div>
+                <div id="{{ f }}_list" class="d-flex flex-wrap gap-1 mb-1"></div>
+                <input type="hidden" name="{{ f }}" id="{{ f }}" value="{{ record[f] if record else '' }}">
+            </div>
+            {% elif f == 'district' %}
+            <div class="col m-full">
+                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <select name="district" id="districtSelect" class="form-select" style="height:48px;" onchange="onDistrictChange()">
+                    <option value="">{{ labels.ui_select_province_first }}</option>
+                </select>
+            </div>
+            {% elif f == 'commune' %}
+            <div class="col">
+                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <select name="commune" id="communeSelect" class="form-select" style="height:48px;" onchange="onCommuneChange()">
+                    <option value="">{{ labels.ui_select_district_first }}</option>
+                </select>
+            </div>
+            {% elif f == 'village' %}
+            <div class="col">
+                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <select name="village" id="villageSelect" class="form-select" style="height:48px;">
+                    <option value="">{{ labels.ui_select_commune_first }}</option>
+                </select>
+            </div>
+            {% else %}
+            <div class="col{{ ' m-full' if f in ('suspicious_location', 'building', 'misc_note') }}">
+                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <input type="text" name="{{ f }}" class="form-control" style="height:48px;" value="{{ record[f] if record else '' }}"
+                       {% if f in ('people_count', 'nationality', 'admin_people', 'admin_nationality', 'g22_people', 'g22_nationality') %}oninput="updateTrioSummaryFor('{{ f }}')"{% endif %}>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% if g.key == 'nationality_info' %}
+        <div id="peopleSummary_nationality_info" class="small text-muted mt-1 fst-italic"></div>
+        {% elif g.key == 'admin' %}
+        <div id="peopleSummary_admin" class="small text-muted mt-1 fst-italic"></div>
+        {% endif %}
+        {% endif %}
+        {% if g.subgroups %}
+        <div class="row g-2">
+            {% for sub in g.subgroups %}
+            <div class="col-md-4">
+                <div class="border rounded p-2 h-100" style="background:#F8F9FA;">
+                    <div class="small fw-semibold mb-2" style="color:{{ part.color }};">{{ labels[part.code + '_' + g.key + '_' + sub.key + '_name'] }}</div>
+                    <div class="row g-2">
+                        {% for f in sub.fields %}
+                        <div class="col-12">
+                            <label class="form-label small mb-1">{{ labels['field_' + f] }}</label>
+                            {% if f == 'g21_total_fine' %}
+                            <input type="text" name="g21_total_fine" id="g21_total_fine" class="form-control form-control-sm currency-input" readonly
+                                   style="background:#EEF1F6;" value="{{ record.g21_total_fine if record else '' }}"
+                                   title="{{ labels.ui_g21_formula_hint }}">
+                            {% elif f in MULTI_ENTRY_FIELDS %}
+                            <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
+                                <input type="text" id="{{ f }}_name" class="form-control form-control-sm" list="{{ f }}_datalist"
+                                       placeholder="{{ labels.ui_select_placeholder }}" autocomplete="off" style="flex:1 1 120px; min-width:90px;">
+                                <datalist id="{{ f }}_datalist">
+                                    {% for opt in MULTI_ENTRY_OPTIONS[f] %}
+                                    <option value="{{ opt }}">
+                                    {% endfor %}
+                                </datalist>
+                                <input type="number" id="{{ f }}_count" class="form-control form-control-sm" placeholder="{{ labels.ui_count_placeholder }}" style="width:70px; flex:0 0 70px;"
+                                       onkeypress="if(event.key==='Enter'){event.preventDefault(); addMultiEntry('{{ f }}');}">
+                                <button type="button" class="btn btn-sm btn-outline-primary" style="flex:0 0 auto;" onclick="addMultiEntry('{{ f }}')">➕</button>
+                            </div>
+                            <div id="{{ f }}_list" class="d-flex flex-wrap gap-1 mb-1"></div>
+                            <input type="hidden" name="{{ f }}" id="{{ f }}" value="{{ record[f] if record else '' }}">
+                            {% elif f in ETHNICITY_GENDER_FIELDS %}
+                            <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
+                                <select id="{{ f }}_name" class="form-select form-select-sm" style="flex:1 1 120px; min-width:90px;">
+                                    <option value="">{{ labels.ui_select_placeholder }}</option>
+                                    {% for opt in MULTI_ENTRY_OPTIONS[f] %}
+                                    <option value="{{ opt }}">{{ opt }}</option>
+                                    {% endfor %}
+                                </select>
+                                <input type="number" id="{{ f }}_m" class="form-control form-control-sm" placeholder="{{ labels.ui_gender_male }}" title="{{ labels.ui_gender_male_hint }}" style="width:55px; flex:0 0 55px;">
+                                <input type="number" id="{{ f }}_f" class="form-control form-control-sm" placeholder="{{ labels.ui_gender_female }}" title="{{ labels.ui_gender_female_hint }}" style="width:55px; flex:0 0 55px;"
+                                       onkeypress="if(event.key==='Enter'){event.preventDefault(); addEthnicityGenderEntry('{{ f }}');}">
+                                <button type="button" class="btn btn-sm btn-outline-primary" style="flex:0 0 auto;" onclick="addEthnicityGenderEntry('{{ f }}')">➕</button>
+                            </div>
+                            <div id="{{ f }}_list" class="d-flex flex-wrap gap-1 mb-1"></div>
+                            <input type="hidden" name="{{ f }}" id="{{ f }}" value="{{ record[f] if record else '' }}">
+                            {% elif f == 'g22_money' %}
+                            <div class="d-flex flex-wrap gap-1 align-items-center">
+                                <input type="text" name="{{ f }}" id="{{ f }}" class="form-control form-control-sm currency-input" readonly
+                                       style="flex:1 1 120px; min-width:90px; background:#EEF1F6;" value="{{ record[f] if record else '' }}"
+                                       title="ប្រាក់ = ពិន័យ × មនុស្ស">
+                                <button type="button" class="btn btn-sm btn-outline-warning" style="flex:0 0 auto;"
+                                        onclick="applyTwoPercentFine('{{ f }}')" title="{{ labels.ui_fine_2pct_hint }}">
+                                    {{ labels.ui_fine_2pct_button }}
+                                </button>
+                            </div>
+                            <div class="d-flex flex-wrap gap-1 align-items-center mt-1">
+                                <input type="text" id="extraFineInput" class="form-control form-control-sm currency-input"
+                                       placeholder="{{ labels.ui_extra_fine_placeholder }}" style="flex:1 1 120px; min-width:90px;"
+                                       oninput="formatWithCommas(this)"
+                                       onkeypress="if(event.key==='Enter'){event.preventDefault(); applyExtraFine('g22_money');}">
+                                <button type="button" class="btn btn-sm btn-outline-primary" style="flex:0 0 auto;"
+                                        onclick="applyExtraFine('g22_money')" title="{{ labels.ui_extra_fine_hint }}">
+                                    ➕
+                                </button>
+                            </div>
+                            {% elif f == 'g22_fine' %}
+                            <input type="text" name="{{ f }}" id="{{ f }}" class="form-control form-control-sm currency-input"
+                                   oninput="formatWithCommas(this); recalcG22Money();" value="{{ record[f] if record else '' }}">
+                            {% else %}
+                            <input type="text" name="{{ f }}" id="{{ f }}" class="form-control form-control-sm{% if f in CURRENCY_FIELDS %} currency-input{% endif %}" value="{{ record[f] if record else '' }}"
+                                   {% if f == 'g22_people' %}oninput="updateTrioSummaryFor('{{ f }}'); recalcG22Money();"
+                                   {% elif f == 'g22_nationality' %}oninput="updateTrioSummaryFor('{{ f }}')"
+                                   {% elif f == 'g23_fine' %}oninput="formatWithCommas(this); recalcG21TotalFine();"
+                                   {% elif f in CURRENCY_FIELDS %}oninput="formatWithCommas(this)"{% endif %}>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% if sub.key == 'g22' %}
+                    <div id="peopleSummary_g22" class="small text-muted mt-1 fst-italic"></div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <div class="d-flex justify-content-center gap-3 mt-2 m-savebar">
+        <button type="submit" class="btn px-5" style="background:{{ part.color }}; color:#fff; border:none;">💾 {{ labels.ui_save }}</button>
+        <button type="button" class="btn btn-secondary px-5" onclick="history.back()">{{ labels.ui_back }}</button>
+    </div>
+</form>
+
+<script>
+// Multi-photo gallery: existing (already-saved) photos come from the
+// hidden "existing_photos" field (comma-separated filenames, pre-filled
+// from the record in Edit mode); newly-picked files are held in
+// pendingNewFiles and synced back into the real <input type="file"> via
+// a DataTransfer, since a native FileList can't be edited directly -
+// this is what lets the ✕ button drop a single photo the person changed
+// their mind about, add more file-picker session and still submit the
+// whole reader.
+var UPLOAD_URL_PREFIX = {{ url_for('uploaded_file', filename='PLACEHOLDER') | tojson }}.replace('PLACEHOLDER', '');
+var pendingNewFiles = [];
+
+function existingPhotoList() {
+    var el = document.getElementById('existingPhotosField');
+    return (el.value || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+}
+
+function renderPhotoGallery() {
+    var gallery = document.getElementById('photoGallery');
+    gallery.innerHTML = '';
+    existingPhotoList().forEach(function(filename) {
+        gallery.appendChild(makePhotoThumb(UPLOAD_URL_PREFIX + filename, function() {
+            var kept = existingPhotoList().filter(function(f) { return f !== filename; });
+            document.getElementById('existingPhotosField').value = kept.join(', ');
+            renderPhotoGallery();
+        }));
+    });
+    pendingNewFiles.forEach(function(file, idx) {
+        var url = URL.createObjectURL(file);
+        gallery.appendChild(makePhotoThumb(url, function() {
+            pendingNewFiles.splice(idx, 1);
+            syncFileInput();
+            renderPhotoGallery();
+        }));
+    });
+    if (!existingPhotoList().length && !pendingNewFiles.length) {
+        var placeholder = document.createElement('span');
+        placeholder.className = 'text-muted small align-self-center';
+        placeholder.textContent = '{{ labels.ui_photo_placeholder }}';
+        gallery.appendChild(placeholder);
+    }
+}
+
+function makePhotoThumb(src, onRemove) {
+    var wrap = document.createElement('div');
+    wrap.style.position = 'relative';
+    wrap.style.width = '70px';
+    wrap.style.height = '70px';
+    var img = document.createElement('img');
+    img.src = src;
+    img.style.width = '100%';
+    img.style.height = '100%';
+    img.style.objectFit = 'cover';
+    img.style.borderRadius = '6px';
+    img.style.border = '1px solid #ddd';
+    img.style.cursor = 'zoom-in';
+    img.title = '{{ labels.ui_photo_view or "" }}';
+    img.onclick = function(e) { e.stopPropagation(); openPhotoLightbox(src); };
+    wrap.appendChild(img);
+    var btn = document.createElement('span');
+    btn.textContent = '✕';
+    btn.title = '{{ labels.ui_photo_remove }}';
+    btn.style.position = 'absolute';
+    btn.style.top = '-6px';
+    btn.style.right = '-6px';
+    btn.style.background = '#c00';
+    btn.style.color = '#fff';
+    btn.style.borderRadius = '50%';
+    btn.style.width = '18px';
+    btn.style.height = '18px';
+    btn.style.fontSize = '11px';
+    btn.style.lineHeight = '18px';
+    btn.style.textAlign = 'center';
+    btn.style.cursor = 'pointer';
+    btn.onclick = onRemove;
+    wrap.appendChild(btn);
+    return wrap;
+}
+
+function openPhotoLightbox(src) {
+    document.getElementById('photoLightboxImg').src = src;
+    document.getElementById('photoLightbox').style.display = 'flex';
+}
+
+function closePhotoLightbox() {
+    document.getElementById('photoLightbox').style.display = 'none';
+    document.getElementById('photoLightboxImg').src = '';
+}
+
+function syncFileInput() {
+    var dt = new DataTransfer();
+    pendingNewFiles.forEach(function(f) { dt.items.add(f); });
+    document.getElementById('photoInput').files = dt.files;
+}
+
+function handleNewPhotos(input) {
+    // Accumulate across multiple picker sessions instead of replacing,
+    // so someone can add a few photos, then come back and add more.
+    Array.prototype.forEach.call(input.files, function(f) { pendingNewFiles.push(f); });
+    syncFileInput();
+    renderPhotoGallery();
+}
+
+renderPhotoGallery();
+
+// The date box is a plain text field showing/storing dd-mm-yyyy exactly as
+// the database expects, with a 📅 button next to it that opens a native
+// <input type="date"> calendar (kept invisible - browsers only support
+// native picker rendering on the same date input). Once a date is picked
+// there, its yyyy-mm-dd value is converted and written into the text box.
+function openDateInPicker(textId, pickerId) {
+    var picker = document.getElementById(pickerId || 'dateInPicker');
+    var text = document.getElementById(textId || 'dateInText');
+    if (!picker) return;
+    if (text && text.value) {
+        var parts = text.value.split('-');
+        if (parts.length === 3) picker.value = parts[2] + '-' + parts[1] + '-' + parts[0];
+    }
+    if (typeof picker.showPicker === 'function') {
+        picker.showPicker();
+    } else {
+        picker.focus();
+        picker.click();
+    }
+}
+// Wires every dd-mm-yyyy text box + its hidden native date picker on this
+// page (record_date, and Part 4's period_from/period_to) - any pair whose
+// ids follow the "<name>Text"/"<name>Picker" convention (record_date's
+// pair is the one legacy exception: "dateInText"/"dateInPicker").
+function wireDatePicker(textId, pickerId) {
+    var text = document.getElementById(textId);
+    var picker = document.getElementById(pickerId);
+    if (!text || !picker) return;
+    function isoToDmy(iso) {
+        var parts = (iso || '').split('-');
+        if (parts.length !== 3) return '';
+        return parts[2] + '-' + parts[1] + '-' + parts[0];
+    }
+    picker.addEventListener('change', function() {
+        text.value = isoToDmy(picker.value);
+    });
+}
+wireDatePicker('dateInText', 'dateInPicker');
+
+// Part 4's period_from/period_to: combines the separate month + year
+// <select> boxes into the single hidden text field actually submitted
+// ("<ខែ> <ឆ្នាំ>", e.g. "កញ្ញា 2026") - no day, since these rows cover a
+// whole reporting period, not a single date.
+function combinePeriod(f) {
+    var month = document.getElementById(f + '_month');
+    var year = document.getElementById(f + '_year');
+    var hidden = document.getElementById(f);
+    if (!month || !year || !hidden) return;
+    hidden.value = (month.value && year.value) ? (month.value + ' ' + year.value) : '';
+}
+
+// Multi-entry boxes (ethnicity, evidence, ...): lets the user add several
+// "name = count" rows into a single field, shown as removable chips. The
+// hidden input keeps the compiled "name1=count1, name2=count2" string that
+// actually gets submitted/stored - same plain text column as before.
+var multiEntryData = {};
+
+// The ជនជាតិ widget's "name=m/f, name=m/f" data (see initEthnicityGenderEntry
+// further down) - declared here, BEFORE the page-load init loop runs, since
+// a "var" declared later in the script only gets its "= {}" value when
+// that line actually executes; the init loop calling into this too early
+// would otherwise crash on "Cannot set properties of undefined" and silently
+// abort the rest of the script, breaking every other box's ➕ button too.
+var ethnicityGenderData = {};
+
+// Same "must be declared before the init loop runs" reasoning applies to
+// these three - they're read inside updateTrioSummaryFor(), which the
+// init loop calls (via renderMultiEntry/renderEthnicityGenderEntry)
+// immediately as each box initializes.
+var GENDER_MALE_LABEL = {{ labels.ui_gender_male | tojson }};
+var GENDER_FEMALE_LABEL = {{ labels.ui_gender_female | tojson }};
+var PEOPLE_TRIOS = {
+    'people_count': ['people_count', 'nationality', 'ethnicity', 'peopleSummary_nationality_info'],
+    'nationality': ['people_count', 'nationality', 'ethnicity', 'peopleSummary_nationality_info'],
+    'ethnicity': ['people_count', 'nationality', 'ethnicity', 'peopleSummary_nationality_info'],
+    'admin_people': ['admin_people', 'admin_nationality', 'admin_ethnicity', 'peopleSummary_admin'],
+    'admin_nationality': ['admin_people', 'admin_nationality', 'admin_ethnicity', 'peopleSummary_admin'],
+    'admin_ethnicity': ['admin_people', 'admin_nationality', 'admin_ethnicity', 'peopleSummary_admin'],
+    'g22_people': ['g22_people', 'g22_nationality', 'g22_ethnicity', 'peopleSummary_g22'],
+    'g22_nationality': ['g22_people', 'g22_nationality', 'g22_ethnicity', 'peopleSummary_g22'],
+    'g22_ethnicity': ['g22_people', 'g22_nationality', 'g22_ethnicity', 'peopleSummary_g22'],
+};
+
+function initMultiEntry(fieldName) {
+    var hidden = document.getElementById(fieldName);
+    if (!hidden) return;
+    multiEntryData[fieldName] = [];
+    if (hidden.value) {
+        hidden.value.split(',').forEach(function(pair) {
+            var parts = pair.split('=');
+            if (parts.length === 2) {
+                var name = parts[0].trim();
+                var count = parts[1].trim();
+                if (name) multiEntryData[fieldName].push({name: name, count: count});
+            }
+        });
+    }
+    renderMultiEntry(fieldName);
+}
+
+function renderMultiEntry(fieldName) {
+    var list = document.getElementById(fieldName + '_list');
+    list.innerHTML = '';
+    multiEntryData[fieldName].forEach(function(item, idx) {
+        var chip = document.createElement('span');
+        chip.className = 'badge bg-light text-dark border';
+        chip.style.fontSize = '0.75rem';
+        chip.textContent = item.name + ' = ' + item.count + ' ';
+        var removeBtn = document.createElement('span');
+        removeBtn.textContent = '✕';
+        removeBtn.style.cursor = 'pointer';
+        removeBtn.style.color = '#c00';
+        removeBtn.onclick = function() { removeMultiEntry(fieldName, idx); };
+        chip.appendChild(removeBtn);
+        list.appendChild(chip);
+    });
+    document.getElementById(fieldName).value = multiEntryData[fieldName]
+        .map(function(i) { return i.name + '=' + i.count; }).join(', ');
+    // If this multi-entry box happens to be an input feeding a formula
+    // (g22_people -> g21_total_fine), recalculate it too - harmless no-op
+    // on pages where that function/fields don't exist.
+    if (typeof recalcG21TotalFine === 'function') recalcG21TotalFine();
+    // If this box is part of a "people" trio (មនុស្ស + សញ្ជាតិ + ជនជាតិ),
+    // refresh that trio's live summary line too.
+    updateTrioSummaryFor(fieldName);
+}
+
+function addMultiEntry(fieldName) {
+    var nameInput = document.getElementById(fieldName + '_name');
+    var countInput = document.getElementById(fieldName + '_count');
+    var name = nameInput.value.trim();
+    var count = countInput.value.trim();
+    if (!name || !count) return;
+    multiEntryData[fieldName].push({name: name, count: count});
+    nameInput.value = '';
+    countInput.value = '';
+    nameInput.focus();
+    renderMultiEntry(fieldName);
+}
+
+function removeMultiEntry(fieldName, idx) {
+    multiEntryData[fieldName].splice(idx, 1);
+    renderMultiEntry(fieldName);
+}
+
+{% for f in fields %}
+{% if f in MULTI_ENTRY_FIELDS %}
+initMultiEntry('{{ f }}');
+{% elif f in ETHNICITY_GENDER_FIELDS %}
+initEthnicityGenderEntry('{{ f }}');
+{% endif %}
+{% endfor %}
+
+// Cascading location dropdowns (province -> district -> commune ->
+// village), only present on forms that have these fields (Part 2). Each
+// level's options carry a data-code attribute (the NCDD gazetteer code)
+// used to fetch the next level's children; the dropdown's actual value
+// is the Khmer name, which is what gets stored/exported - unchanged.
+var initialDistrict = {{ (record.district if record else '') | tojson }};
+var initialCommune = {{ (record.commune if record else '') | tojson }};
+var initialVillage = {{ (record.village if record else '') | tojson }};
+
+function fillSelect(select, items, placeholder, selectedValue) {
+    select.innerHTML = '<option value="">' + placeholder + '</option>';
+    items.forEach(function(item) {
+        var opt = document.createElement('option');
+        opt.value = item.name_km;
+        if (item.code) opt.dataset.code = item.code;
+        opt.textContent = item.name_km;
+        if (selectedValue && item.name_km === selectedValue) opt.selected = true;
+        select.appendChild(opt);
+    });
+}
+
+function onProvinceChange(keepDistrict, keepCommune, keepVillage) {
+    var provinceSelect = document.getElementById('provinceSelect');
+    var districtSelect = document.getElementById('districtSelect');
+    var communeSelect = document.getElementById('communeSelect');
+    var villageSelect = document.getElementById('villageSelect');
+    if (!provinceSelect || !districtSelect) return;
+    var province = provinceSelect.value;
+    if (!province) {
+        districtSelect.innerHTML = '<option value="">{{ labels.ui_select_province_first }}</option>';
+        if (communeSelect) communeSelect.innerHTML = '<option value="">{{ labels.ui_select_district_first }}</option>';
+        if (villageSelect) villageSelect.innerHTML = '<option value="">{{ labels.ui_select_commune_first }}</option>';
+        return;
+    }
+    fetch('/api/districts?province=' + encodeURIComponent(province))
+        .then(function(r) { return r.json(); })
+        .then(function(items) {
+            fillSelect(districtSelect, items, '-- ជ្រើសរើសស្រុក/ខណ្ឌ --', keepDistrict ? initialDistrict : '');
+            onDistrictChange(keepCommune, keepVillage);
+        });
+}
+
+function onDistrictChange(keepCommune, keepVillage) {
+    var provinceSelect = document.getElementById('provinceSelect');
+    var districtSelect = document.getElementById('districtSelect');
+    var communeSelect = document.getElementById('communeSelect');
+    var villageSelect = document.getElementById('villageSelect');
+    if (!districtSelect || !communeSelect) return;
+    var selectedOpt = districtSelect.options[districtSelect.selectedIndex];
+    var districtCode = selectedOpt ? selectedOpt.dataset.code : '';
+    if (!districtCode) {
+        communeSelect.innerHTML = '<option value="">{{ labels.ui_select_district_first }}</option>';
+        if (villageSelect) villageSelect.innerHTML = '<option value="">{{ labels.ui_select_commune_first }}</option>';
+        return;
+    }
+    fetch('/api/communes?province=' + encodeURIComponent(provinceSelect.value) + '&district=' + encodeURIComponent(districtCode))
+        .then(function(r) { return r.json(); })
+        .then(function(items) {
+            fillSelect(communeSelect, items, '-- ជ្រើសរើសឃុំ/សង្កាត់ --', keepCommune ? initialCommune : '');
+            onCommuneChange(keepVillage);
+        });
+}
+
+function onCommuneChange(keepVillage) {
+    var provinceSelect = document.getElementById('provinceSelect');
+    var districtSelect = document.getElementById('districtSelect');
+    var communeSelect = document.getElementById('communeSelect');
+    var villageSelect = document.getElementById('villageSelect');
+    if (!communeSelect || !villageSelect) return;
+    var districtOpt = districtSelect.options[districtSelect.selectedIndex];
+    var districtCode = districtOpt ? districtOpt.dataset.code : '';
+    var communeOpt = communeSelect.options[communeSelect.selectedIndex];
+    var communeCode = communeOpt ? communeOpt.dataset.code : '';
+    if (!communeCode) {
+        villageSelect.innerHTML = '<option value="">{{ labels.ui_select_commune_first }}</option>';
+        return;
+    }
+    fetch('/api/villages?province=' + encodeURIComponent(provinceSelect.value)
+          + '&district=' + encodeURIComponent(districtCode) + '&commune=' + encodeURIComponent(communeCode))
+        .then(function(r) { return r.json(); })
+        .then(function(items) {
+            fillSelect(villageSelect, items, '-- ជ្រើសរើសភូមិ --', keepVillage ? initialVillage : '');
+        });
+}
+
+// On page load (both Add and Edit), if a province is already selected
+// (Edit mode), rebuild the whole cascade so the existing district/
+// commune/village values re-appear selected, instead of resetting.
+(function() {
+    var provinceSelect = document.getElementById('provinceSelect');
+    if (provinceSelect && provinceSelect.value) {
+        onProvinceChange(true, true, true);
+    }
+})();
+
+// ប្រាក់ពិន័យសរុប (g21_total_fine, under ២-១) is NOT typed in directly -
+// it's calculated automatically as មនុស្ស × ប្រាក់ from ២-២ (ស្នាក់នៅ
+// ខុសច្បាប់): g22_people × g22_money. Recalculates live as either of
+// those two boxes is typed into, and once on page load so an existing
+// record being edited shows the correct value immediately.
+// Money/fine boxes (ប្រាក់ពិន័យ...) show live thousand-separator commas
+// as you type (e.g. typing "5000000" displays as "5,000,000") so large
+// amounts are easy to read and verify while typing, without miscounting
+// zeros. Commas are stripped again right before the form is actually
+// submitted (see the submit listener near the bottom), so the server
+// always receives a plain digit string.
+function parseCommaNumber(str) {
+    return parseFloat((str || '').replace(/,/g, '')) || 0;
+}
+function formatWithCommas(el) {
+    var digitsOnly = el.value.replace(/[^\d]/g, '');
+    if (!digitsOnly) { el.value = ''; return; }
+    el.value = parseInt(digitsOnly, 10).toLocaleString('en-US');
+}
+// "ពិន័យបន្ថែម 2%" button: takes whatever amount is currently typed in
+// the box and replaces it with 2% of that same amount - a quick
+// calculator for turning a base figure into its 2% penalty, rather than
+// making the person work out and type the percentage themselves.
+// "+2%" button next to ប្រាក់ (g22_money): adds another 2% ON TOP of
+// whatever amount is currently shown there - e.g. 8,000,000 becomes
+// 8,160,000 (8,000,000 + 2%), not just the 2% amount on its own. Since
+// ប្រាក់ពិន័យសរុប (g21_total_fine) is g22_money + g23_fine, bumping
+// g22_money this way also needs that downstream total refreshed.
+function applyTwoPercentFine(fieldId) {
+    var el = document.getElementById(fieldId);
+    if (!el) return;
+    var current = parseCommaNumber(el.value);
+    var result = current * 1.02;
+    el.value = result ? result.toLocaleString('en-US', { maximumFractionDigits: 2 }) : '';
+    recalcG21TotalFine();
+}
+// "ពិន័យបន្ថែម" box + ➕ next to ប្រាក់: same idea as the +2% button, but
+// for a manually-typed amount instead of a fixed percentage - whatever
+// is typed gets ADDED onto the current ប្រាក់ figure, then the typing
+// box clears so another amount can be added the same way if needed.
+function applyExtraFine(fieldId) {
+    var el = document.getElementById(fieldId);
+    var extraEl = document.getElementById('extraFineInput');
+    if (!el || !extraEl) return;
+    var extra = parseCommaNumber(extraEl.value);
+    if (!extra) return;
+    var current = parseCommaNumber(el.value);
+    var result = current + extra;
+    el.value = result.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    extraEl.value = '';
+    recalcG21TotalFine();
+}
+function recalcG22Money() {
+    var fineEl = document.getElementById('g22_fine');
+    var peopleEl = document.getElementById('g22_people');
+    var moneyEl = document.getElementById('g22_money');
+    if (!fineEl || !peopleEl || !moneyEl) return;
+    var fine = parseCommaNumber(fineEl.value);
+    var people = parseFloat(peopleEl.value) || 0;
+    var total = fine * people;
+    moneyEl.value = total ? total.toLocaleString('en-US') : '';
+    recalcG21TotalFine();
+}
+function recalcG21TotalFine() {
+    var moneyEl = document.getElementById('g22_money');
+    var fine23El = document.getElementById('g23_fine');
+    var totalEl = document.getElementById('g21_total_fine');
+    if (!moneyEl || !fine23El || !totalEl) return;
+    var money = parseCommaNumber(moneyEl.value);
+    var fine23 = parseCommaNumber(fine23El.value);
+    var total = money + fine23;
+    totalEl.value = total ? total.toLocaleString('en-US') : '';
+}
+recalcG22Money();
+recalcG21TotalFine();
+['g22_fine', 'g23_fine'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) formatWithCommas(el);
+});
+
+// Strip the display commas back out of every currency box right before
+// the form actually submits, so the server always stores/calculates
+// with a plain digit string - the commas are a typing aid only, never
+// part of the saved value.
+(function() {
+    var form = document.querySelector('form');
+    if (!form) return;
+    form.addEventListener('submit', function() {
+        document.querySelectorAll('.currency-input').forEach(function(el) {
+            el.value = el.value.replace(/,/g, '');
+        });
+    });
+})();
+
+// Live summary line shown under each "people trio" (មនុស្ស + សញ្ជាតិ +
+// ជនជាតិ), e.g. "មនុស្ស=8, សញ្ជាតិ=ខ្មែរ, ជនជាតិ=ខ្មែរ,ថៃ, ចំនួន(ប=5 /ស=3)" -
+// recomputed every time any of the 3 boxes changes. មនុស្ស/សញ្ជាតិ are now
+// plain typed values (read directly); ជនជាតិ holds one or more
+// "name=m/f" entries added via the ➕ widget below - ប/ស here are the SUM
+// of every entry's male/female counts.
+
+function sumEthnicityGenderPairs(value) {
+    var names = {};
+    var male = 0, female = 0;
+    (value || '').split(',').forEach(function(chunk) {
+        var parts = chunk.split('=');
+        if (parts.length === 2) {
+            var name = parts[0].trim();
+            var mf = parts[1].split('/');
+            if (name && mf.length === 2) {
+                names[name] = true;
+                male += parseInt(mf[0], 10) || 0;
+                female += parseInt(mf[1], 10) || 0;
+            }
+        }
+    });
+    return { names: Object.keys(names), male: male, female: female };
+}
+
+function updateTrioSummary(peopleField, nationalityField, ethnicityField, summaryId) {
+    var summaryEl = document.getElementById(summaryId);
+    if (!summaryEl) return;
+    var peopleEl = document.getElementById(peopleField);
+    var natEl = document.getElementById(nationalityField);
+    var ethEl = document.getElementById(ethnicityField);
+    var peopleVal = (peopleEl && peopleEl.value) ? peopleEl.value : '-';
+    var natVal = (natEl && natEl.value) ? natEl.value : '-';
+    var eth = sumEthnicityGenderPairs(ethEl ? ethEl.value : '');
+    var ethNames = eth.names.join(',') || '-';
+    summaryEl.textContent = 'មនុស្ស=' + peopleVal + ', សញ្ជាតិ=' + natVal +
+        ', ជនជាតិ=' + ethNames + ', ចំនួន(' + GENDER_MALE_LABEL + '=' + eth.male + ' /' + GENDER_FEMALE_LABEL + '=' + eth.female + ')';
+}
+
+function updateTrioSummaryFor(fieldName) {
+    var trio = PEOPLE_TRIOS[fieldName];
+    if (!trio) return;
+    updateTrioSummary(trio[0], trio[1], trio[2], trio[3]);
+}
+
+// Show every trio's summary immediately on page load too (matters for
+// Edit mode, where the boxes may already have saved values).
+Object.keys(PEOPLE_TRIOS).forEach(updateTrioSummaryFor);
+
+// The ជនជាតិ widget: pick a name + type ប (male) + ស (female) counts,
+// then ➕ adds it as one chip - repeatable, so several ethnicities (each
+// with their own gender breakdown) can be recorded on one record. Stored
+// as "name=m/f, name=m/f" in the field's hidden input.
+
+function initEthnicityGenderEntry(fieldName) {
+    var hidden = document.getElementById(fieldName);
+    ethnicityGenderData[fieldName] = [];
+    if (hidden && hidden.value) {
+        hidden.value.split(',').forEach(function(chunk) {
+            var parts = chunk.split('=');
+            if (parts.length === 2) {
+                var name = parts[0].trim();
+                var mf = parts[1].split('/');
+                if (name && mf.length === 2) {
+                    ethnicityGenderData[fieldName].push({
+                        name: name, m: parseInt(mf[0], 10) || 0, f: parseInt(mf[1], 10) || 0
+                    });
+                }
+            }
+        });
+    }
+    renderEthnicityGenderEntry(fieldName);
+}
+
+function addEthnicityGenderEntry(fieldName) {
+    var nameEl = document.getElementById(fieldName + '_name');
+    var mEl = document.getElementById(fieldName + '_m');
+    var fEl = document.getElementById(fieldName + '_f');
+    var name = nameEl.value.trim();
+    if (!name) return;
+    var m = parseInt(mEl.value, 10) || 0;
+    var f = parseInt(fEl.value, 10) || 0;
+    ethnicityGenderData[fieldName].push({ name: name, m: m, f: f });
+    nameEl.value = '';
+    mEl.value = '';
+    fEl.value = '';
+    renderEthnicityGenderEntry(fieldName);
+}
+
+function removeEthnicityGenderEntry(fieldName, idx) {
+    ethnicityGenderData[fieldName].splice(idx, 1);
+    renderEthnicityGenderEntry(fieldName);
+}
+
+function renderEthnicityGenderEntry(fieldName) {
+    var list = document.getElementById(fieldName + '_list');
+    list.innerHTML = '';
+    ethnicityGenderData[fieldName].forEach(function(item, idx) {
+        var chip = document.createElement('span');
+        chip.className = 'badge bg-light text-dark border';
+        chip.style.fontSize = '0.75rem';
+        chip.textContent = item.name + ' (' + GENDER_MALE_LABEL + '=' + item.m + '/' + GENDER_FEMALE_LABEL + '=' + item.f + ') ';
+        var removeBtn = document.createElement('span');
+        removeBtn.textContent = '✕';
+        removeBtn.style.cursor = 'pointer';
+        removeBtn.style.color = '#c00';
+        removeBtn.onclick = function() { removeEthnicityGenderEntry(fieldName, idx); };
+        chip.appendChild(removeBtn);
+        list.appendChild(chip);
+    });
+    document.getElementById(fieldName).value = ethnicityGenderData[fieldName]
+        .map(function(i) { return i.name + '=' + i.m + '/' + i.f; }).join(', ');
+    updateTrioSummaryFor(fieldName);
+}
+</script>
+{% endblock %}

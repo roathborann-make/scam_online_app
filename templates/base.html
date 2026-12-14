@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Scam Online{% endblock %}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=Inter:wght@400;500;600;700&family=Space+Mono&family=Noto+Sans+Khmer:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+    .print-only { display: none; }
+    :root {
+        --navy: #0A3D5C;
+        --navy-deep: #071E36;
+        --blue: #1E7FA8;
+        --crimson: #A62639;
+        --amber: #FFD23F;
+        --orange: #D4A017;
+        --teal: #0F8B8D;
+        --paper: #F4F6F9;
+        --ink: #1B2430;
+        --gold: #D4A017;
+        --line: #E1E6ED;
+    }
+    body {
+        font-family: 'Noto Sans Khmer', "Inter", sans-serif;
+        background: var(--paper);
+        color: var(--ink);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+    .display-font { font-family: "Fraunces", "Noto Sans Khmer", serif; }
+    .mono-font { font-family: "Space Mono", monospace; letter-spacing: 0.02em; }
+
+    .app-navbar {
+        background: linear-gradient(100deg, var(--navy-deep) 0%, var(--navy) 55%, var(--teal) 100%);
+        border-bottom: 4px solid var(--orange);
+    }
+    .app-navbar .navbar-brand { font-family: "Fraunces", "Noto Sans Khmer", serif; letter-spacing: 0.01em; font-weight: 700; }
+
+    .card { border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 2px 6px rgba(11,37,69,.06); }
+    .part-card { transition: transform .18s ease, box-shadow .18s ease; cursor: pointer; }
+    .part-card:hover { transform: translateY(-5px); box-shadow: 0 10px 24px rgba(11,46,79,.16); }
+
+    /* Sticky, uppercase table header - matches the Foreigner App reports. */
+    /* Sticky table header, matching Foreigner App's proven pattern: the
+       table gets its OWN internal scrollbar once content exceeds 75% of
+       the viewport height (vh units are always relative to the viewport,
+       not affected by any flex-layout on ancestor elements) - "position:
+       sticky; top: 0" on the header then sticks within THAT scrollbar. */
+    .table-responsive { max-height: 75vh; overflow-y: auto; overflow-x: auto; }
+    .table { border-collapse: separate !important; border-spacing: 0 !important; }
+    .table thead th {
+        position: sticky; top: 0; z-index: 20;
+        background: var(--navy); color: var(--amber);
+        font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em;
+        white-space: nowrap; border-bottom: 3px solid var(--orange);
+        text-align: center;
+    }
+    .table-hover tbody tr:hover { background: #EEF8F7; }
+    #reportTable th, #reportTable td { text-align: center; }
+    #reportTable td.action-col { white-space: nowrap; }
+
+    /* Wide tables auto-fit to 100% width with a smaller font instead of
+       needing horizontal scroll, matching Foreigner App's report tables. */
+    #reportTable {
+        table-layout: auto !important;
+        width: 100% !important;
+        font-size: 0.78rem !important;
+    }
+    #reportTable th, #reportTable td {
+        width: auto !important; min-width: 0 !important; max-width: none !important;
+        white-space: normal !important; word-wrap: break-word !important;
+    }
+
+    /* Combined search/filter + column-settings toolbar: stays on one row,
+       scrolling horizontally instead of wrapping if it doesn't all fit. */
+    .toolbar-row {
+        flex-wrap: nowrap !important;
+        overflow-x: auto;
+        overflow-y: hidden;
+        white-space: nowrap;
+        padding-bottom: 4px;
+    }
+    .toolbar-row > * { flex-shrink: 0; }
+    .toolbar-row::-webkit-scrollbar { height: 6px; }
+    .toolbar-row::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }
+    .toolbar-spacer { flex: 0 0 1rem; }
+
+    /* Excel-style freeze pane: pins the "No" column (and any other
+       frozen columns) while the rest of a wide table scrolls
+       horizontally. Left offsets/backgrounds are computed by
+       initFreezePane() in JS since column widths can change. */
+    .freeze-pane td.freeze-col, .freeze-pane th.freeze-col {
+        position: sticky;
+        z-index: 15;
+    }
+    .freeze-pane thead th.freeze-col { z-index: 25; }
+
+    /* Multi-row grouped headers (a group-label row, then a field-label
+       row, then our TOTAL row) each stick at a fixed, deterministic top
+       offset - baked in here rather than measured at runtime, so there
+       is no dependency on JS reading layout sizes correctly. Every
+       header row is a consistent 38px tall (enforced by the "height"
+       set on each <tr> in the template) so the offsets stack cleanly:
+       row 0 at 0px, row 1 at 38px, row 2 (TOTAL) at 76px. */
+    .table thead tr.stick-0 > th, .table thead tr.stick-0 > td {
+        position: sticky !important; top: 0 !important; z-index: 22;
+    }
+    .table thead tr.stick-1 > th, .table thead tr.stick-1 > td {
+        position: sticky !important; top: 46px !important; z-index: 21;
+    }
+    .table thead tr.stick-2 > th, .table thead tr.stick-2 > td {
+        position: sticky !important; top: 92px !important; z-index: 20;
+    }
+    .table thead tr.stick-3 > th, .table thead tr.stick-3 > td {
+        position: sticky !important; top: 138px !important; z-index: 19;
+    }
+
+    /* ---- Report/Summary readability (v14) ---- */
+    .table thead tr.field-head > th {
+        background: #EEF2F7 !important; color: var(--navy-deep) !important;
+        font-weight: 700; font-size: 0.78rem; border: 1px solid #dee2e6; padding: 6px 4px;
+        text-transform: none; letter-spacing: 0;
+    }
+    .table thead th.sub-group-head {
+        background: #B07A1C !important; color: #fff !important; border: 1px solid var(--gold);
+        font-size: 0.78rem; white-space: normal !important;
+    }
+    .table tbody tr.row-divided > td { vertical-align: middle; border-bottom: 2px solid #D5DBE3 !important; }
+    .table tbody tr.row-divided:nth-child(even) > td { background: #F8FAFC; }
+    td.cell-province { font-weight: 700; color: var(--navy-deep); text-align: left !important; white-space: nowrap; }
+    td.cell-num { text-align: center; font-weight: 600; color: var(--navy); white-space: nowrap; }
+    td.cell-total { background: #FFF6D6 !important; color: var(--navy-deep); font-weight: 700; }
+    td.money, span.money { white-space: nowrap !important; }
+    td.cell-text { text-align: left !important; white-space: pre-wrap; }
+    td.cell-tags { text-align: left !important; line-height: 1.35; min-width: 200px; }
+    .cell-none { color: #A9B2BC; font-weight: 400; font-size: 0.9em; }
+    .tag-chip {
+        display: inline-block; margin: 2px 3px 2px 0; padding: 1px 8px; white-space: nowrap;
+        background: #EEF3F8; border: 1px solid #D8E1EA; border-radius: 10px; font-size: 0.95em;
+    }
+    .tag-chip b { color: var(--navy); }
+    .tag-chip small { color: #B3261E; margin-left: 1px; }
+    td.cell-incidents { text-align: left !important; min-width: 320px; }
+    .incident { display: flex; gap: 6px; align-items: flex-start; padding: 3px 0; }
+    .incident + .incident { border-top: 1px dashed #DDE2E8; }
+    .incident .inc-no {
+        background: var(--crimson); color: #fff; border-radius: 50%; width: 18px; height: 18px; flex: 0 0 18px;
+        font-size: 11px; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px;
+    }
+    .incident .inc-place { font-weight: 600; color: var(--navy-deep); }
+    .incident .inc-addr { color: #6B7682; font-size: 0.92em; }
+    .stat-chip {
+        white-space: nowrap; font-size: 0.82rem; padding: 3px 10px; border-radius: 14px;
+        background: #fff; border: 1px solid var(--c, var(--navy)); color: var(--c, var(--navy));
+    }
+    .stat-chip b { font-size: 0.95rem; }
+    .stat-chip small { opacity: .8; }
+    .stat-chip.solid { background: var(--c); color: #fff; }
+    .stat-sep { border-left: 1px solid #E2C98A; align-self: stretch; margin: 2px 2px; }
+    #reportTable td.cell-num, #reportTable td.money, #reportTable td.cell-province { white-space: nowrap !important; }
+    #reportTable td.cell-tags, #reportTable td.cell-province, #summaryTable td.cell-tags { text-align: left !important; }
+
+    @media print {
+        @page {
+            size: landscape;
+            margin: 0.5cm;
+        }
+        .no-print { display: none !important; }
+        .print-only { display: block !important; }
+        .app-navbar { display: none !important; }
+        body { background: #fff; }
+        .table-responsive {
+            overflow-x: visible !important;
+            overflow-y: visible !important;
+            max-height: none !important;
+        }
+        /* Sticky positioning (used on-screen for the frozen header rows
+           and for Freeze Column - pinning the No/province column while
+           scrolling horizontally) has no meaning on a printed,
+           non-scrolling page. Left active, the inline left:Npx offset
+           from Freeze Column visually detaches that column from the
+           table's normal flow, corrupting the whole row layout - so
+           force every such cell fully back to normal static positioning
+           for print, clearing the leftover offset too. */
+        [style*="position: sticky"] {
+            position: static !important;
+            left: auto !important;
+            top: auto !important;
+        }
+        .table thead th {
+            position: static !important;
+            top: auto !important;
+        }
+        /* Force every row to print with a visible border - Bootstrap's
+           default border relies on a CSS custom property
+           (--bs-table-border-color) which some browsers silently drop
+           when printing, causing some rows to show a border and others
+           not to. An explicit, plain border color here always prints
+           regardless of that. */
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        .table > :not(caption) > * > * {
+            border: 1px solid #999 !important;
+        }
+        .table {
+            border: 1px solid #999 !important;
+            border-collapse: separate !important;
+        }
+    }
+
+    /* ================= PHONE LAYOUT (v15) - only below 768px ================= */
+    .m-only { display: none !important; }
+    .app-navbar .m-user { display: none; }
+    @media (max-width: 767.98px) {
+        .m-only { display: block !important; }
+        .m-flex { display: flex !important; }
+        .d-only { display: none !important; }
+        body { padding-bottom: 68px; font-size: 14px; }
+        .app-navbar { padding: 6px 0; position: sticky; top: 0; z-index: 1030; }
+        .app-navbar .navbar-brand { font-size: 0.98rem; white-space: normal; line-height: 1.2; max-width: 78%; }
+        .app-navbar .m-user { display: block; font-size: 0.7rem; opacity: .8; font-family: 'Noto Sans Khmer', sans-serif; font-weight: 400; }
+        .container-fluid.mt-2.px-4 { padding-left: 12px !important; padding-right: 12px !important; }
+        .m-menu-btn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,.4);
+                      background: transparent; color: #fff; font-size: 1.15rem; }
+        .m-bnav { position: fixed; bottom: 0; left: 0; right: 0; z-index: 1030; background: #fff; display: flex;
+                  border-top: 1px solid #E1E6ED; box-shadow: 0 -2px 8px rgba(0,0,0,.06); }
+        .m-bnav a, .m-bnav button { flex: 1; text-align: center; padding: 6px 0 8px; font-size: 0.66rem; color: #6B7682;
+                  text-decoration: none; background: none; border: none; }
+        .m-bnav span { display: block; font-size: 1.2rem; line-height: 1.25; }
+        .m-bnav .on { color: var(--navy); font-weight: 700; }
+        .m-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; flex-wrap: nowrap !important; }
+        .m-chips::-webkit-scrollbar { display: none; }
+        .m-chips > * { flex: 0 0 auto; white-space: nowrap; }
+    }
+    .m-menu .list-group-item { font-size: 0.95rem; padding: 12px 14px; }
+    /* storage chip (💾) in the top bar */
+    .st-chip { border: 1px solid rgba(255,255,255,.4); background: rgba(255,255,255,.08); color: #fff; border-radius: 10px;
+               padding: 3px 8px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; line-height: 1.1; min-width: 92px; }
+    .st-chip .st-top { font-size: .78rem; font-weight: 700; white-space: nowrap; }
+    .st-chip .st-txt { font-size: .6rem; opacity: .85; white-space: nowrap; }
+    .st-chip .st-bar { height: 4px; background: rgba(255,255,255,.25); border-radius: 3px; overflow: hidden; display: block; }
+    .st-chip .st-bar i { display: block; height: 4px; background: #7EE2A8; }
+    .st-chip.st-amber .st-bar i { background: var(--amber); }
+    .st-chip.st-red .st-bar i { background: #FF6B6B; }
+    .st-chip.st-desk { min-width: 170px; }
+    .st-stack { display: flex; height: 14px; background: #EEF1F5; border-radius: 7px; overflow: hidden; gap: 2px; }
+    .st-stack i { display: block; height: 14px; }
+    .st-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid #F0F2F5; font-size: .85rem; }
+    .st-row .st-dot { width: 10px; height: 10px; border-radius: 3px; flex: 0 0 10px; }
+    .st-row .st-name { flex: 1; min-width: 0; }
+    .st-row .st-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .st-row .st-pct { width: 48px; text-align: right; color: #6B7682; font-size: .78rem; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark app-navbar no-print">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url_for('dashboard') }}">
+            {% if app_logo %}
+            <img src="{{ url_for('uploaded_file', filename=app_logo) }}" style="height:32px; width:32px; object-fit:contain;">
+            {% else %}
+            <span>🛡️</span>
+            {% endif %}
+            <span>{{ labels.ui_app_title }}{% if session.get('username') %}<span class="m-user">{{ labels.ui_dashboard_subtitle }} · {{ session.get('username') }} ({{ session.get('permission') }})</span>{% endif %}</span>
+        </a>
+        {% if storage %}
+        {% set sp = storage.percent %}
+        <button class="m-only st-chip {{ 'st-red' if sp >= 90 else ('st-amber' if sp >= 70) }}" type="button" data-bs-toggle="modal" data-bs-target="#storageModal" title="{{ labels.ui_storage_title }}">
+            <span class="st-top">💾 {{ sp }}%</span>
+            <span class="st-bar"><i style="width:{{ [sp, 100]|min }}%;"></i></span>
+            <span class="st-txt">{{ storage.total | mb }} / {{ storage.quota_mb }} MB</span>
+        </button>
+        {% endif %}
+        <div class="d-flex align-items-center gap-3 d-only">
+            {% if session.get('username') %}
+            <span class="text-light small">{{ session.get('username') }}
+                <span class="badge" style="background:var(--gold); color:var(--navy-deep);">{{ session.get('permission') }}</span></span>
+            {% if storage %}
+            {% set sp = storage.percent %}
+            <button class="st-chip st-desk {{ 'st-red' if sp >= 90 else ('st-amber' if sp >= 70) }}" type="button" data-bs-toggle="modal" data-bs-target="#storageModal" title="{{ labels.ui_storage_title }}">
+                <span class="st-top">💾 {{ storage.total | mb }} / {{ storage.quota_mb }} MB · {{ sp }}%</span>
+                <span class="st-bar"><i style="width:{{ [sp, 100]|min }}%;"></i></span>
+            </button>
+            {% endif %}
+            {% if session.get('permission') == 'Admin' %}
+            <a href="{{ url_for('label_settings') }}" class="btn btn-sm btn-outline-light">🏷️ Labels</a>
+            <a href="{{ url_for('user_list') }}" class="btn btn-sm btn-outline-light">👤 Users</a>
+            {% endif %}
+            <a href="{{ url_for('logout') }}" class="btn btn-sm btn-light">Logout</a>
+            <span class="text-white-50" style="font-size:0.65rem; align-self:center;" title="Build version - use this to confirm you're on the latest deploy">build:{{ UI_STRUCTURE_VERSION }}</span>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+
+{% if storage %}
+{% set st_colors = {'database': '#1E7FA8', 'uploads': '#2E8B57', 'python': '#7952B3', 'app': '#0F8B8D', 'backups': '#C98A1B', 'cache': '#D6336C', 'other': '#8A939E'} %}
+{% set st_icons = {'database': '🗄', 'uploads': '🖼', 'python': '🐍', 'app': '📦', 'backups': '💾', 'cache': '🧹', 'other': '📁'} %}
+<div class="modal fade no-print" id="storageModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border-radius:16px;">
+      <div class="modal-header" style="background:var(--navy); color:#fff; border-radius:16px 16px 0 0;">
+        <h6 class="modal-title fw-bold">💾 {{ labels.ui_storage_title }}</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        {% set sp = storage.percent %}
+        <div class="d-flex justify-content-between align-items-baseline mb-1">
+          <div><span class="fw-bold" style="font-size:1.5rem; color:var(--navy);">{{ storage.total | mb }}</span>
+            <span class="text-muted"> / {{ storage.quota_mb }} MB</span></div>
+          <span class="fw-bold" style="color:{{ '#B3261E' if sp >= 90 else ('#B8860B' if sp >= 70 else '#2E7D32') }};">{{ sp }}%</span>
+        </div>
+        <div class="st-stack mb-1">
+          {% for k in STORAGE_CATEGORIES if storage.sizes[k] %}
+          <i style="width:{{ (storage.sizes[k] / storage.quota * 100) | round(2) }}%; background:{{ st_colors[k] }};" title="{{ labels['ui_storage_' + k] }}"></i>
+          {% endfor %}
+        </div>
+        <div class="d-flex justify-content-between small text-muted mb-3">
+          <span>{{ labels.ui_storage_used }} {{ storage.total | mb }}</span>
+          <span>{{ labels.ui_storage_free }} {{ ([storage.quota - storage.total, 0] | max) | mb }}</span>
+        </div>
+        {% for k in STORAGE_CATEGORIES %}
+        <div class="st-row">
+          <span class="st-dot" style="background:{{ st_colors[k] }};"></span>
+          <span class="st-name">{{ st_icons[k] }} {{ labels['ui_storage_' + k] }}</span>
+          <span class="st-val">{{ storage.sizes[k] | mb }}</span>
+          <span class="st-pct">{{ ((storage.sizes[k] / storage.total * 100) if storage.total else 0) | round(1) }}%</span>
+        </div>
+        {% endfor %}
+        <div class="small text-muted mt-3">🕒 {{ storage.computed_at }} · គណនារៀងរាល់ ៣០ នាទី</div>
+      </div>
+      <div class="modal-footer">
+        <a href="{{ url_for('storage_refresh') }}" class="btn btn-sm btn-outline-primary">🔄 {{ labels.ui_storage_refresh }}</a>
+        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">{{ labels.ui_back }}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if session.get('username') %}
+{# Phone slide-out menu (☰) - everything that does not fit the top bar #}
+<div class="offcanvas offcanvas-end m-menu no-print" tabindex="-1" id="mobileMenu" style="width:82%; max-width:340px;">
+    <div class="offcanvas-header" style="background:var(--navy); color:#fff;">
+        <div>
+            <div class="fw-bold">{{ labels.ui_app_title }}</div>
+            <div class="small" style="opacity:.8;">{{ session.get('username') }} · {{ session.get('permission') }}</div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body p-0">
+        <div class="list-group list-group-flush">
+            <a href="{{ url_for('dashboard') }}" class="list-group-item list-group-item-action">🏠 {{ labels.ui_m_home }}</a>
+            {% for code, p in PARTS.items() %}
+            <a href="{{ url_for('report_data', part_code=code, section_key=PART_SECTIONS[code][0].key) }}" class="list-group-item list-group-item-action">{{ p.icon }} {{ labels[code + '_name'] }}</a>
+            {% endfor %}
+            {% if session.get('permission') in ('Admin', 'Editor') %}
+            <a href="{{ url_for('import_excel') }}" class="list-group-item list-group-item-action">📥 {{ labels.ui_m_import }}</a>
+            {% endif %}
+            <a href="{{ url_for('import_template') }}" class="list-group-item list-group-item-action">⬇ {{ labels.ui_m_template }}</a>
+            {% if session.get('permission') == 'Admin' %}
+            <a href="{{ url_for('label_settings') }}" class="list-group-item list-group-item-action">🏷️ Labels</a>
+            <a href="{{ url_for('user_list') }}" class="list-group-item list-group-item-action">👤 Users</a>
+            {% endif %}
+            <a href="{{ url_for('logout') }}" class="list-group-item list-group-item-action text-danger">⎋ Logout</a>
+        </div>
+        <div class="text-muted small p-3">build:{{ UI_STRUCTURE_VERSION }}</div>
+    </div>
+</div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Adds a synced scrollbar ABOVE any .table-responsive that has data-top-scroll="1",
+// so users don't have to scroll all the way down to reach the horizontal scrollbar.
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.table-responsive[data-top-scroll="1"]').forEach(function(container) {
+        var table = container.querySelector('table');
+        if (!table) return;
+
+        var topBar = document.createElement('div');
+        topBar.className = 'no-print';
+        topBar.style.overflowX = 'auto';
+        topBar.style.overflowY = 'hidden';
+        topBar.style.height = '14px';
+        topBar.style.marginBottom = '2px';
+        var topInner = document.createElement('div');
+        topInner.style.height = '1px';
+        topBar.appendChild(topInner);
+        container.parentNode.insertBefore(topBar, container);
+
+        function syncWidth() { topInner.style.width = table.scrollWidth + 'px'; }
+        syncWidth();
+        window.addEventListener('resize', syncWidth);
+
+        topBar.addEventListener('scroll', function() { container.scrollLeft = topBar.scrollLeft; });
+        container.addEventListener('scroll', function() { topBar.scrollLeft = container.scrollLeft; });
+    });
+});
+
+// Reusable column show/hide + reorder controller. Call once per table with:
+//   initColumnSettings(tableId, listId, storageKey, defaultOrder, defaultVisible)
+// The table's <th>/<td> cells that are user-manageable must carry data-field="...";
+// fixed cells (No, Actions, etc.) should NOT have data-field, and stay anchored.
+function initColumnSettings(tableId, listId, storageKey, defaultOrder, defaultVisible, widthStorageKey) {
+    var table = document.getElementById(tableId);
+    var list = document.getElementById(listId);
+    if (!table || !list) return;
+    if (!defaultVisible) defaultVisible = defaultOrder;
+
+    function loadSettings() {
+        try {
+            var saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+            if (saved && saved.order && saved.visible) {
+                // Merge in any fields that were added to defaultOrder AFTER this
+                // browser already saved settings, so new columns aren't silently
+                // ignored by the show/hide/reorder logic.
+                defaultOrder.forEach(function(f) {
+                    if (saved.order.indexOf(f) === -1) {
+                        saved.order.push(f);
+                        saved.visible[f] = defaultVisible.indexOf(f) !== -1;
+                    }
+                });
+                return saved;
+            }
+        } catch (e) {}
+        var visible = {};
+        defaultOrder.forEach(function(f) { visible[f] = defaultVisible.indexOf(f) !== -1; });
+        return { order: defaultOrder.slice(), visible: visible };
+    }
+
+    function saveSettings(settings) {
+        localStorage.setItem(storageKey, JSON.stringify(settings));
+    }
+
+    function applySettings(settings) {
+        var colgroup = table.querySelector('colgroup');
+
+        var rows = table.querySelectorAll('tr');
+        rows.forEach(function(row) {
+            var cellsByField = {};
+            row.querySelectorAll('[data-field]').forEach(function(cell) {
+                cellsByField[cell.getAttribute('data-field')] = cell;
+            });
+            var allCells = Array.prototype.slice.call(row.children);
+            var lastFieldIndex = allCells.reduce(function(acc, c, i) {
+                return c.hasAttribute('data-field') ? i : acc;
+            }, -1);
+            if (lastFieldIndex === -1) return;
+            var anchor = allCells[lastFieldIndex + 1] || null;
+
+            settings.order.forEach(function(field) {
+                var cell = cellsByField[field];
+                if (!cell) return;
+                cell.style.display = settings.visible[field] ? '' : 'none';
+                row.insertBefore(cell, anchor);
+            });
+        });
+
+        // Mirror the same order/visibility onto the <col> elements, so each
+        // <col> still lines up positionally with the matching column of
+        // cells after a reorder or show/hide - otherwise a resize would end
+        // up widening the wrong column.
+        if (colgroup) {
+            var colsByField = {};
+            colgroup.querySelectorAll('col[data-field]').forEach(function(col) {
+                colsByField[col.getAttribute('data-field')] = col;
+            });
+            var allCols = Array.prototype.slice.call(colgroup.children);
+            var lastColFieldIndex = allCols.reduce(function(acc, c, i) {
+                return c.hasAttribute && c.hasAttribute('data-field') ? i : acc;
+            }, -1);
+            var colAnchor = allCols[lastColFieldIndex + 1] || null;
+
+            settings.order.forEach(function(field) {
+                var col = colsByField[field];
+                if (!col) return;
+                col.style.display = settings.visible[field] ? '' : 'none';
+                colgroup.insertBefore(col, colAnchor);
+            });
+        }
+
+        settings.order.forEach(function(field) {
+            var li = list.querySelector('li[data-field="' + field + '"]');
+            if (li) list.appendChild(li);
+        });
+        settings.order.forEach(function(field) {
+            var cb = list.querySelector('.column-toggle[data-field="' + field + '"]');
+            if (cb) cb.checked = settings.visible[field];
+        });
+    }
+
+    var settings = loadSettings();
+    applySettings(settings);
+
+    list.addEventListener('change', function(e) {
+        if (e.target.classList.contains('column-toggle')) {
+            var field = e.target.getAttribute('data-field');
+            settings.visible[field] = e.target.checked;
+            saveSettings(settings);
+            applySettings(settings);
+        }
+    });
+
+    list.addEventListener('click', function(e) {
+        var li = e.target.closest('li[data-field]');
+        if (!li) return;
+        var field = li.getAttribute('data-field');
+        var idx = settings.order.indexOf(field);
+
+        if (e.target.classList.contains('col-move-up') && idx > 0) {
+            settings.order.splice(idx, 1);
+            settings.order.splice(idx - 1, 0, field);
+            saveSettings(settings);
+            applySettings(settings);
+        } else if (e.target.classList.contains('col-move-down') && idx < settings.order.length - 1) {
+            settings.order.splice(idx, 1);
+            settings.order.splice(idx + 1, 0, field);
+            saveSettings(settings);
+            applySettings(settings);
+        }
+    });
+
+    var resetBtn = list.closest('.modal-content').querySelector('.column-settings-reset');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function() {
+            localStorage.removeItem(storageKey);
+            settings = loadSettings();
+            applySettings(settings);
+
+            if (widthStorageKey) {
+                localStorage.removeItem(widthStorageKey);
+                table.style.tableLayout = '';
+                table.style.width = '';
+                table.removeAttribute('data-user-resized');
+                // Clear any inline width/wrap styles this table's cells picked
+                // up from resizing, so columns return to their natural size.
+                table.querySelectorAll('[data-field], [data-resize]').forEach(function(cell) {
+                    cell.style.width = '';
+                    cell.style.minWidth = '';
+                    cell.style.maxWidth = '';
+                    cell.style.whiteSpace = '';
+                    cell.style.wordWrap = '';
+                    cell.style.overflowWrap = '';
+                });
+            }
+        });
+    }
+}
+
+// Lightweight re-apply for tables whose rows get replaced dynamically (e.g. AJAX
+// live search) - reads the already-saved settings and reorders/hides columns in
+// the table's CURRENT DOM state, without touching the modal's event listeners.
+function reapplyColumnSettings(tableId, storageKey, defaultOrder) {
+    var table = document.getElementById(tableId);
+    if (!table) return;
+    var settings;
+    try {
+        settings = JSON.parse(localStorage.getItem(storageKey) || 'null');
+    } catch (e) {}
+    if (!settings || !settings.order || !settings.visible) return;
+
+    var rows = table.querySelectorAll('tr');
+    rows.forEach(function(row) {
+        var cellsByField = {};
+        row.querySelectorAll('[data-field]').forEach(function(cell) {
+            cellsByField[cell.getAttribute('data-field')] = cell;
+        });
+        var allCells = Array.prototype.slice.call(row.children);
+        var lastFieldIndex = allCells.reduce(function(acc, c, i) {
+            return c.hasAttribute('data-field') ? i : acc;
+        }, -1);
+        if (lastFieldIndex === -1) return;
+        var anchor = allCells[lastFieldIndex + 1] || null;
+
+        settings.order.forEach(function(field) {
+            var cell = cellsByField[field];
+            if (!cell) return;
+            cell.style.display = settings.visible[field] ? '' : 'none';
+            row.insertBefore(cell, anchor);
+        });
+    });
+
+    var colgroup = table.querySelector('colgroup');
+    if (colgroup) {
+        var colsByField = {};
+        colgroup.querySelectorAll('col[data-field]').forEach(function(col) {
+            colsByField[col.getAttribute('data-field')] = col;
+        });
+        var allCols = Array.prototype.slice.call(colgroup.children);
+        var lastColFieldIndex = allCols.reduce(function(acc, c, i) {
+            return c.hasAttribute && c.hasAttribute('data-field') ? i : acc;
+        }, -1);
+        var colAnchor = allCols[lastColFieldIndex + 1] || null;
+
+        settings.order.forEach(function(field) {
+            var col = colsByField[field];
+            if (!col) return;
+            col.style.display = settings.visible[field] ? '' : 'none';
+            colgroup.insertBefore(col, colAnchor);
+        });
+    }
+}
+
+// Adds a drag handle to the right edge of every <th> in a table, letting the
+// user resize column widths by dragging. Widths persist in localStorage.
+// Lets the user increase/decrease a table's text size (e.g. to help long
+// content fit better inside columns they've resized narrower). The chosen
+// scale persists in localStorage, same as column settings/widths.
+// "Fit Columns" button: shows every column (nothing hidden) and clears any
+// manual per-column resizing, distributing the table's available width
+// evenly across all visible columns so everything fits without needing
+// horizontal scroll - a one-click version of "show all + auto-fit".
+function initFitColumnsButton(btnId, tableId, columnsStorageKey, widthsStorageKey, allFields) {
+    var btn = document.getElementById(btnId);
+    var table = document.getElementById(tableId);
+    if (!btn || !table) return;
+
+    btn.addEventListener('click', function() {
+        // Clear any manual per-column resize state first...
+        localStorage.removeItem(widthsStorageKey);
+        table.removeAttribute('data-user-resized');
+
+        // ...then apply the EXACT same treatment Print Preview uses, so what
+        // you see on screen matches it: fixed layout at 100% width, letting
+        // every currently VISIBLE column share the space evenly, with a
+        // smaller font and wrapping so nothing gets cut off. Columns the
+        // user has hidden stay hidden - only currently visible ones are
+        // touched.
+        table.style.setProperty('table-layout', 'fixed', 'important');
+        table.style.setProperty('width', '100%', 'important');
+        var colgroup = table.querySelector('colgroup');
+        if (colgroup) {
+            colgroup.querySelectorAll('col').forEach(function(col) {
+                col.style.removeProperty('width');
+            });
+        }
+        table.querySelectorAll('[data-field], [data-resize]').forEach(function(cell) {
+            if (cell.style.display === 'none') return;
+            cell.style.setProperty('width', 'auto', 'important');
+            cell.style.setProperty('min-width', '0', 'important');
+            cell.style.setProperty('max-width', 'none', 'important');
+            cell.style.setProperty('white-space', 'normal', 'important');
+            cell.style.setProperty('word-wrap', 'break-word', 'important');
+            cell.style.setProperty('overflow-wrap', 'break-word', 'important');
+        });
+        table.style.setProperty('font-size', '0.72rem', 'important');
+    });
+}
+
+function initFontSizeControl(tableId, storageKey, incBtnId, decBtnId, resetBtnId) {
+    var table = document.getElementById(tableId);
+    if (!table) return;
+
+    var MIN_SCALE = 0.6, MAX_SCALE = 1.6, STEP = 0.1, DEFAULT_SCALE = 1.0;
+
+    function loadScale() {
+        var saved = parseFloat(localStorage.getItem(storageKey));
+        return isNaN(saved) ? DEFAULT_SCALE : saved;
+    }
+    function saveScale(scale) {
+        localStorage.setItem(storageKey, String(scale));
+    }
+
+    var scale = loadScale();
+    // Capture the table's own natural font-size (from its CSS, e.g. the
+    // 0.78rem wide-table rule) ONCE as a pixel baseline. Scaling from a
+    // pixel baseline (rather than setting "Nem", which is relative to the
+    // PARENT element's font-size, not the table's own) is what makes 1.0x
+    // correctly mean "this table's normal size" instead of an unrelated,
+    // usually larger, inherited size.
+    var basePx = parseFloat(table.getAttribute('data-base-font-px'));
+    if (isNaN(basePx)) {
+        basePx = parseFloat(window.getComputedStyle(table).fontSize) || 14;
+        table.setAttribute('data-base-font-px', basePx);
+    }
+    function applyScale(scale) {
+        table.style.setProperty('font-size', (basePx * scale) + 'px', 'important');
+    }
+    applyScale(scale);
+
+    var incBtn = document.getElementById(incBtnId);
+    var decBtn = document.getElementById(decBtnId);
+    var resetBtn = document.getElementById(resetBtnId);
+
+    if (incBtn) {
+        incBtn.addEventListener('click', function() {
+            scale = Math.min(MAX_SCALE, Math.round((scale + STEP) * 100) / 100);
+            applyScale(scale);
+            saveScale(scale);
+        });
+    }
+    if (decBtn) {
+        decBtn.addEventListener('click', function() {
+            scale = Math.max(MIN_SCALE, Math.round((scale - STEP) * 100) / 100);
+            applyScale(scale);
+            saveScale(scale);
+        });
+    }
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function() {
+            scale = DEFAULT_SCALE;
+            applyScale(scale);
+            localStorage.removeItem(storageKey);
+        });
+    }
+}
+
+function initColumnResize(tableId, storageKey) {
+    var table = document.getElementById(tableId);
+    if (!table) return;
+    var thead = table.querySelector('thead');
+    if (!thead) return;
+    var colgroup = table.querySelector('colgroup');
+
+    function loadWidths() {
+        try { return JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch (e) { return {}; }
+    }
+    function saveWidths(widths) {
+        localStorage.setItem(storageKey, JSON.stringify(widths));
+    }
+
+    var widths = loadWidths();
+
+    function getCol(field) {
+        if (!colgroup) return null;
+        return colgroup.querySelector('col[data-field="' + field + '"], col[data-resize="' + field + '"]');
+    }
+
+    // table-layout:fixed only behaves predictably when the table itself has
+    // an EXPLICIT pixel width (not "auto") - otherwise browsers fall back to
+    // content-based sizing. So instead of "auto", we compute and set the
+    // table's width to the sum of its column widths (falling back to each
+    // column's current rendered width for any column that hasn't been
+    // explicitly resized yet).
+    function computeTableWidth() {
+        var total = 0;
+        thead.querySelectorAll('th[data-field], th[data-resize]').forEach(function(th) {
+            var field = th.getAttribute('data-field') || th.getAttribute('data-resize');
+            total += widths[field] || th.offsetWidth || 120;
+        });
+        return total;
+    }
+
+    function setColumnWidth(field, px) {
+        var col = getCol(field);
+        if (col) {
+            // The single source of truth: setting width on the <col>
+            // element makes every cell in that column - header AND every
+            // row in the body - use this exact width automatically. There
+            // is no way for header and body to disagree, and resizing one
+            // column's <col> element cannot touch any other column's <col>
+            // element, since they're independent DOM nodes. This is what
+            // guarantees other columns never shift when one is resized.
+            col.style.setProperty('width', px + 'px', 'important');
+        } else {
+            // Fallback for any table without a colgroup.
+            table.querySelectorAll('[data-field="' + field + '"], [data-resize="' + field + '"]').forEach(function(cell) {
+                cell.style.setProperty('width', px + 'px', 'important');
+                cell.style.setProperty('min-width', px + 'px', 'important');
+                cell.style.setProperty('max-width', px + 'px', 'important');
+            });
+        }
+        // Let long content wrap instead of overflowing/clipping, so the
+        // table stays readable at whatever width the user chose.
+        table.querySelectorAll('[data-field="' + field + '"], [data-resize="' + field + '"]').forEach(function(cell) {
+            cell.style.setProperty('white-space', 'normal', 'important');
+            cell.style.setProperty('word-wrap', 'break-word', 'important');
+            cell.style.setProperty('overflow-wrap', 'break-word', 'important');
+        });
+    }
+
+    if (Object.keys(widths).length > 0) {
+        table.setAttribute('data-user-resized', '1');
+        table.style.setProperty('table-layout', 'fixed', 'important');
+        table.style.setProperty('width', computeTableWidth() + 'px', 'important');
+    }
+    // Otherwise: leave the table alone. The CSS rules for
+    // #detailTable/#allDetailTable without [data-user-resized] already make
+    // it auto-fit the screen (same approach as Print Preview), so no JS
+    // width calculation is needed until the user actually resizes something.
+
+    function applyWidths() {
+        Object.keys(widths).forEach(function(field) {
+            setColumnWidth(field, widths[field]);
+        });
+    }
+    applyWidths();
+    // Re-apply once more after the browser finishes its initial layout pass -
+    // guards against a reload race where our inline !important styles get
+    // set before the page's own CSS has fully settled, which could make the
+    // very next paint look like it "lost" the saved widths.
+    setTimeout(function() {
+        if (Object.keys(widths).length > 0) {
+            table.setAttribute('data-user-resized', '1');
+            table.style.setProperty('table-layout', 'fixed', 'important');
+            table.style.setProperty('width', computeTableWidth() + 'px', 'important');
+            applyWidths();
+        }
+    }, 50);
+
+    thead.querySelectorAll('th[data-field], th[data-resize]').forEach(function(th) {
+        // NOTE: deliberately NOT setting th.style.position here. These
+        // header cells are already "position: sticky" via CSS, and a
+        // sticky element already establishes a positioning context for
+        // absolutely-positioned children just like "relative" would -
+        // setting position:relative inline would silently override (and
+        // break) the sticky header, since an inline style always wins
+        // over a stylesheet rule.
+        var handle = document.createElement('div');
+        handle.style.position = 'absolute';
+        handle.style.top = '0';
+        handle.style.right = '0';
+        handle.style.width = '6px';
+        handle.style.height = '100%';
+        handle.style.cursor = 'col-resize';
+        handle.style.userSelect = 'none';
+        th.appendChild(handle);
+
+        var startX, startWidth, field, dragStarted;
+        handle.addEventListener('mousedown', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            startX = e.pageX;
+            startWidth = th.offsetWidth;
+            field = th.getAttribute('data-field') || th.getAttribute('data-resize');
+            dragStarted = false;
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        });
+
+        function lockInAllColumnWidths() {
+            // Give every column that hasn't been explicitly resized yet an
+            // explicit width matching its current rendered size, so the
+            // table has a fully-defined layout to switch into fixed mode
+            // with. Only runs once real dragging is detected (not on a
+            // plain click) - otherwise just clicking a resize handle would
+            // visibly change every column's sizing with no drag at all.
+            thead.querySelectorAll('th[data-field], th[data-resize]').forEach(function(otherTh) {
+                var otherField = otherTh.getAttribute('data-field') || otherTh.getAttribute('data-resize');
+                if (widths[otherField] === undefined) {
+                    widths[otherField] = otherTh.offsetWidth;
+                    setColumnWidth(otherField, otherTh.offsetWidth);
+                }
+            });
+            table.setAttribute('data-user-resized', '1');
+            table.style.setProperty('table-layout', 'fixed', 'important');
+            table.style.setProperty('width', computeTableWidth() + 'px', 'important');
+        }
+
+        function onMouseMove(e) {
+            if (!dragStarted) {
+                dragStarted = true;
+                lockInAllColumnWidths();
+            }
+            var newWidth = Math.max(50, startWidth + (e.pageX - startX));
+            setColumnWidth(field, newWidth);
+            table.style.setProperty('width', computeTableWidth() + 'px', 'important');
+        }
+        function onMouseUp() {
+            if (dragStarted) {
+                widths[field] = th.offsetWidth;
+                table.setAttribute('data-user-resized', '1');
+                table.style.setProperty('table-layout', 'fixed', 'important');
+                table.style.setProperty('width', computeTableWidth() + 'px', 'important');
+                saveWidths(widths);
+            }
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+        }
+    });
+}
+
+// Excel-style "Freeze Panes": pins the first `frozenCols` visible columns of
+// a table so they stay put while the table scrolls horizontally (the header
+// row is already frozen vertically via CSS `position: sticky; top: 0`).
+// Re-computes left offsets from the ACTUAL rendered width of each column
+// (not a fixed guess), so it keeps working correctly after the user hides
+// columns, reorders them, drags a column wider/narrower, or clicks "Fit".
+var FREEZE_PANE_TABLES = [];
+
+// Hides any column (th + every td + its <col>) that has NO data in a
+// single row of the table - e.g. a category that simply didn't occur in
+// this particular filtered report. The identifier columns (row number,
+// offense/province name) are always kept even if this check would
+// otherwise apply to them, since a name column being "empty" text-wise
+// never actually happens and isn't the kind of column meant to be hidden.
+// Runs once on page load; since hidden columns use the same
+// col.style.display = 'none' the rest of this file already checks
+// everywhere (column settings, resize, the print width calculator above),
+// nothing further is needed to keep it hidden for print too.
+function hideEmptyDataColumns(tableId) {
+    var table = document.getElementById(tableId);
+    if (!table) return;
+    var colgroup = table.querySelector('colgroup');
+    if (!colgroup) return;
+    var ALWAYS_KEEP = ['no', 'offense', 'province'];
+
+    var cols = colgroup.querySelectorAll('col');
+    cols.forEach(function(col) {
+        var key = col.getAttribute('data-field') || col.getAttribute('data-resize');
+        if (!key || ALWAYS_KEEP.indexOf(key) !== -1) return;
+
+        var cells = table.querySelectorAll('tbody > tr > [data-field="' + key + '"], tbody > tr > [data-resize="' + key + '"]');
+        if (!cells.length) return; // no matching cells at all (e.g. an empty-state row) - nothing to judge, leave it alone
+
+        var hasAnyContent = false;
+        cells.forEach(function(cell) {
+            if (cell.textContent && cell.textContent.trim()) hasAnyContent = true;
+        });
+
+        if (!hasAnyContent) {
+            col.style.display = 'none';
+            table.querySelectorAll('[data-field="' + key + '"], [data-resize="' + key + '"]').forEach(function(cell) {
+                cell.style.display = 'none';
+            });
+        }
+    });
+}
+
+function initFreezePane(tableId, frozenCols) {
+    var table = document.getElementById(tableId);
+    if (!table) return;
+    frozenCols = frozenCols || 1;
+    table.classList.add('freeze-pane');
+    var suspended = false;
+
+    function visibleCells(row) {
+        return Array.prototype.filter.call(row.children, function(c) {
+            return c.style.display !== 'none';
+        });
+    }
+
+    function apply() {
+        if (suspended) return;
+        var headerRow = table.querySelector('thead tr');
+        if (!headerRow) return;
+        var headerCells = visibleCells(headerRow);
+        var n = Math.min(frozenCols, headerCells.length);
+
+        var offsets = [];
+        var acc = 0;
+        for (var i = 0; i < n; i++) {
+            offsets.push(acc);
+            acc += headerCells[i].offsetWidth;
+        }
+
+        // NOTE: vertical stickiness ("top") for multi-row grouped headers
+        // is handled entirely by the .stick-0/.stick-1/.stick-2 CSS classes
+        // the template puts on each <thead> row - deliberately NOT
+        // computed here anymore. Measuring row heights at runtime
+        // (offsetHeight) was fragile: it could momentarily read 0 before
+        // layout settled, or drift when a row's content wrapped to an
+        // unexpected number of lines, both of which made header rows
+        // overlap each other after scrolling. Fixed, author-known offsets
+        // baked into CSS have none of those failure modes. This function
+        // now only handles the HORIZONTAL freeze (sticky "left" for the
+        // frozen columns) and re-asserting an opaque background.
+        table.querySelectorAll('tr').forEach(function(row) {
+            var cells = visibleCells(row);
+            var isHeader = row.parentElement && row.parentElement.tagName === 'THEAD';
+            var fallbackBg = isHeader ? '#0B2E4F'
+                : (window.getComputedStyle(row).backgroundColor !== 'rgba(0, 0, 0, 0)'
+                    ? window.getComputedStyle(row).backgroundColor : '#fff');
+            for (var i = 0; i < Math.min(n, cells.length); i++) {
+                cells[i].classList.add('freeze-col');
+                // Each cell keeps its OWN background (group headers use the
+                // part's color, field-label headers use light gray, the
+                // total row uses navy, etc.) - we just re-assert it as an
+                // explicit, opaque, !important inline color so it can never
+                // render see-through once the cell goes sticky.
+                var ownBg = window.getComputedStyle(cells[i]).backgroundColor;
+                var resolvedBg = (ownBg && ownBg !== 'rgba(0, 0, 0, 0)') ? ownBg : fallbackBg;
+                // Sticky positioning INLINE for the LEFT offset only - top
+                // is already handled by the CSS classes mentioned above (a
+                // frozen header cell ends up with both "top" from its CSS
+                // class and "left" from here, which is exactly what Excel-
+                // style freeze panes need: pinned both vertically AND
+                // horizontally at once).
+                cells[i].style.setProperty('position', 'sticky', 'important');
+                cells[i].style.setProperty('left', offsets[i] + 'px', 'important');
+                cells[i].style.setProperty('z-index', isHeader ? '30' : '15', 'important');
+                cells[i].style.setProperty('background-color', resolvedBg, 'important');
+            }
+            // ALSO re-assert an opaque background on every OTHER
+            // (non-frozen) header cell every time we run - guards against
+            // any other script/CSS accidentally making it render see-
+            // through once scrolled.
+            if (isHeader) {
+                for (var j = n; j < cells.length; j++) {
+                    var ownBg2 = window.getComputedStyle(cells[j]).backgroundColor;
+                    var resolvedBg2 = (ownBg2 && ownBg2 !== 'rgba(0, 0, 0, 0)') ? ownBg2 : '#0B2E4F';
+                    cells[j].style.setProperty('background-color', resolvedBg2, 'important');
+                }
+            }
+        });
+    }
+
+    // Inline styles set with "important" priority (as apply() does above)
+    // can NEVER be beaten by an external stylesheet rule, even one that
+    // also uses !important - the only way to truly neutralize them for
+    // print is to remove the inline properties outright, which is why this
+    // is JS rather than a print CSS rule. Called from the global
+    // beforeprint/afterprint handlers below.
+    function suspendForPrint() {
+        suspended = true;
+        table.querySelectorAll('.freeze-col, thead th').forEach(function(cell) {
+            cell.style.removeProperty('position');
+            cell.style.removeProperty('left');
+            cell.style.removeProperty('top');
+            cell.style.removeProperty('z-index');
+            cell.style.removeProperty('background');
+        });
+    }
+
+    function resumeAfterPrint() {
+        suspended = false;
+        apply();
+    }
+
+    apply();
+    window.addEventListener('resize', apply);
+    // Google Fonts load asynchronously - if the custom font finishes
+    // loading and swaps in AFTER apply() already measured column widths
+    // using the fallback font, the "No" column's true width can shift,
+    // leaving the frozen province column's left offset stale (pointing to
+    // where "No" used to end, not where it actually ends now) - showing up
+    // as a persistent gap between them. Recomputing once fonts are ready
+    // fixes that without waiting for a resize or other trigger.
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function() { apply(); });
+    }
+    // Extra insurance against ANY other async layout shift (images
+    // finishing, etc.) that could leave the frozen offset stale after the
+    // very first apply() - a few cheap delayed re-checks cost nothing and
+    // guarantee the gap self-corrects even if some other cause is at play.
+    [100, 500, 1500].forEach(function(delay) {
+        setTimeout(apply, delay);
+    });
+    // Any column show/hide/reorder/resize/fit action changes inline styles
+    // on the table's cells - re-run apply() shortly after so frozen offsets
+    // stay correct instead of drifting out of sync.
+    var scheduled = false;
+    var observer = new MutationObserver(function() {
+        if (scheduled) return;
+        scheduled = true;
+        setTimeout(function() { scheduled = false; apply(); }, 60);
+    });
+    observer.observe(table, { attributes: true, subtree: true, attributeFilter: ['style'] });
+
+    FREEZE_PANE_TABLES.push({ suspendForPrint: suspendForPrint, resumeAfterPrint: resumeAfterPrint });
+}
+
+window.addEventListener('beforeprint', function() {
+    FREEZE_PANE_TABLES.forEach(function(t) { t.suspendForPrint(); });
+});
+window.addEventListener('afterprint', function() {
+    FREEZE_PANE_TABLES.forEach(function(t) { t.resumeAfterPrint(); });
+});
+
+// The geo+ethnicity column on Monthly Report can be resized very wide on
+// screen (fully under the user's control there, by design). A physical
+// printed page doesn't have that flexibility though, so right before
+// printing, temporarily cap that one column's <col> width down to a size
+// that reliably fits on paper - then restore whatever width the user had
+// set once printing is done. A CSS-only rule can't do this override, since
+// an inline JS-set width (like a manual resize sets) always takes priority
+// over any stylesheet rule, print-specific or not.
+(function() {
+    var savedWidth = null;
+    window.addEventListener('beforeprint', function() {
+        var table = document.getElementById('monthlyTable');
+        if (!table) return;
+        var col = table.querySelector('colgroup col[data-field="geo_ethnicity_column"]');
+        if (!col) return;
+        savedWidth = col.style.width;
+        col.style.setProperty('width', '160px', 'important');
+    });
+    window.addEventListener('afterprint', function() {
+        var table = document.getElementById('monthlyTable');
+        if (!table) return;
+        var col = table.querySelector('colgroup col[data-field="geo_ethnicity_column"]');
+        if (!col) return;
+        if (savedWidth) {
+            col.style.setProperty('width', savedWidth, 'important');
+        } else {
+            col.style.removeProperty('width');
+        }
+    });
+})();
+
+// Same idea, but for the table's overall width rather than one column:
+// if the user has manually resized any column, the resize logic sets an
+// explicit pixel width on the whole <table> (so table-layout:fixed works
+// predictably) - that width can end up wider than the Total Row box above
+// it. Cap every resized table back to 100% just for printing, and restore
+// the resized width afterward.
+(function() {
+    var savedWidths = {};
+    var tableIds = ['reportTable'];
+    window.addEventListener('beforeprint', function() {
+        tableIds.forEach(function(id) {
+            var table = document.getElementById(id);
+            if (!table) return;
+            savedWidths[id] = table.style.width;
+            table.style.setProperty('width', '100%', 'important');
+        });
+    });
+    window.addEventListener('afterprint', function() {
+        tableIds.forEach(function(id) {
+            var table = document.getElementById(id);
+            if (!table || !(id in savedWidths)) return;
+            if (savedWidths[id]) {
+                table.style.setProperty('width', savedWidths[id], 'important');
+            } else {
+                table.style.removeProperty('width');
+            }
+        });
+        savedWidths = {};
+    });
+})();
+
+// Every report table here gets the same treatment for printing: force
+// table-layout:fixed at exactly 100% width, and give each column's <col> an
+// explicit percentage width so they always sum to exactly 100% (this is
+// what "All Detail" needed originally, since its 24 columns overflowed
+// past 100% under table-layout:fixed alone in testing - the same fix is
+// just as safe to apply to every other table too).
+//
+// Instead of a fixed guess per column (which only fits one specific report's
+// content and breaks on every other report - a "remarks" column is huge on
+// one page and empty on another), each column's share of the page width is
+// measured directly from its OWN actual content: temporarily let the table
+// lay itself out naturally (table-layout:auto, no widths pinned) and read
+// how wide its header text and its widest data cell actually render at the
+// print font size - that automatically gives a full column of long remarks
+// plenty of room, and gives an empty or short column (like "No") only the
+// sliver it actually needs, on any report, with no per-field guessing.
+(function() {
+    var PRINT_TABLE_IDS = ['reportTable'];
+    var MIN_COLUMN_PX = 40; // floor so an empty/very short column never collapses to nothing
+    var MIN_LABEL_COLUMN_PX = 160; // higher floor for the offense/province column - it holds an icon plus a short phrase, so it needs more than a bare number does
+    var savedColWidthsByTable = {};
+
+    function colKey(el) {
+        return el.getAttribute('data-field') || el.getAttribute('data-resize');
+    }
+
+    function measureNaturalWidths(table, colgroup) {
+        var cols = Array.prototype.filter.call(colgroup.querySelectorAll('col'), function(col) {
+            return col.style.display !== 'none';
+        });
+        var headerRow = table.querySelector('thead tr');
+
+        return cols.map(function(col) {
+            var key = colKey(col);
+            if (!key) return 4; // no identifying attribute at all - this isn't a real data column, collapse it away instead of reserving the normal floor for it
+            var floor = (key === 'offense' || key === 'province') ? MIN_LABEL_COLUMN_PX : MIN_COLUMN_PX;
+
+            var widest = 0;
+
+            var th = headerRow ? headerRow.querySelector('[data-field="' + key + '"], [data-resize="' + key + '"]') : null;
+            if (th) widest = Math.max(widest, th.scrollWidth);
+
+            // Sample every body cell for this column (skip colspan'd rows -
+            // e.g. a "No records found" row, or a totals row using colspan
+            // on an unrelated column - since those don't represent this
+            // column's normal content width). Measure every descendant
+            // element inside the cell too (not just the cell itself) - an
+            // icon+link wrapper can sometimes render narrower than its own
+            // true content, so checking every nested element's scrollWidth
+            // guards against under-measuring.
+            var cells = table.querySelectorAll('tbody > tr > [data-field="' + key + '"], tbody > tr > [data-resize="' + key + '"]');
+            cells.forEach(function(cell) {
+                if (cell.style.display === 'none') return;
+                widest = Math.max(widest, cell.scrollWidth);
+                var innerEls = cell.querySelectorAll('*');
+                for (var i = 0; i < innerEls.length; i++) {
+                    widest = Math.max(widest, innerEls[i].scrollWidth);
+                }
+            });
+
+            return Math.max(widest, floor);
+        });
+    }
+
+    window.addEventListener('beforeprint', function() {
+        PRINT_TABLE_IDS.forEach(function(tableId) {
+            var table = document.getElementById(tableId);
+            if (!table) return;
+            var colgroup = table.querySelector('colgroup');
+            if (!colgroup) return;
+            var allCols = colgroup.querySelectorAll('col');
+            if (!allCols.length) return;
+
+            var saved = [];
+            allCols.forEach(function(col) { saved.push(col.style.width); });
+            savedColWidthsByTable[tableId] = { widths: saved, tableLayout: table.style.tableLayout, tableWidth: table.style.width };
+
+            // Release any fixed widths first so natural content size can be
+            // measured without being constrained by a previous pass, and
+            // temporarily force single-line rendering (see the
+            // "measuring-nowrap" print CSS rule) so scrollWidth reflects
+            // each column's true content width rather than whatever narrow
+            // width it happens to already be wrapped to.
+            table.style.setProperty('table-layout', 'auto', 'important');
+            table.style.removeProperty('width');
+            allCols.forEach(function(col) { col.style.removeProperty('width'); });
+            table.classList.add('measuring-nowrap');
+            // Force a layout flush so the measurements below reflect this
+            // auto/nowrap layout, not stale values from before the change.
+            void table.offsetWidth;
+
+            var naturalWidths;
+            try {
+                naturalWidths = measureNaturalWidths(table, colgroup);
+            } finally {
+                table.classList.remove('measuring-nowrap');
+            }
+            var totalWidth = naturalWidths.reduce(function(sum, w) { return sum + w; }, 0);
+            if (!totalWidth) return;
+
+            // Safety cap: don't let any single column claim more than 42%
+            // of the page even if its content measured wider than that
+            // (e.g. one exceptionally long remarks entry) - redistribute
+            // whatever's above the cap proportionally across the other
+            // columns instead, so they always keep a usable share too.
+            var MAX_SHARE = 0.42;
+            for (var pass = 0; pass < 3; pass++) {
+                var overCap = false;
+                naturalWidths.forEach(function(w, i) {
+                    if (w / totalWidth > MAX_SHARE) overCap = true;
+                });
+                if (!overCap) break;
+                var excess = 0;
+                naturalWidths = naturalWidths.map(function(w) {
+                    var cap = MAX_SHARE * totalWidth;
+                    if (w > cap) { excess += (w - cap); return cap; }
+                    return w;
+                });
+                var underCapTotal = naturalWidths.reduce(function(sum, w) {
+                    return w < MAX_SHARE * totalWidth ? sum + w : sum;
+                }, 0);
+                if (underCapTotal > 0) {
+                    naturalWidths = naturalWidths.map(function(w) {
+                        if (w < MAX_SHARE * totalWidth) {
+                            return w + excess * (w / underCapTotal);
+                        }
+                        return w;
+                    });
+                }
+            }
+
+            var visible = Array.prototype.filter.call(allCols, function(col) {
+                return col.style.display !== 'none';
+            });
+            visible.forEach(function(col, i) {
+                var pct = ((naturalWidths[i] / totalWidth) * 100).toFixed(4) + '%';
+                col.style.setProperty('width', pct, 'important');
+            });
+            table.style.setProperty('table-layout', 'fixed', 'important');
+            table.style.setProperty('width', '100%', 'important');
+        });
+    });
+
+    window.addEventListener('afterprint', function() {
+        PRINT_TABLE_IDS.forEach(function(tableId) {
+            var table = document.getElementById(tableId);
+            var saved = savedColWidthsByTable[tableId];
+            if (!table || !saved) return;
+            var colgroup = table.querySelector('colgroup');
+            if (!colgroup) return;
+            var allCols = colgroup.querySelectorAll('col');
+            allCols.forEach(function(col, i) {
+                if (saved.widths[i]) {
+                    col.style.setProperty('width', saved.widths[i], 'important');
+                } else {
+                    col.style.removeProperty('width');
+                }
+            });
+            if (saved.tableLayout) {
+                table.style.setProperty('table-layout', saved.tableLayout);
+            } else {
+                table.style.removeProperty('table-layout');
+            }
+            if (saved.tableWidth) {
+                table.style.setProperty('width', saved.tableWidth);
+            } else {
+                table.style.removeProperty('width');
+            }
+        });
+        savedColWidthsByTable = {};
+    });
+})();
+</script>
+<div class="container-fluid mt-2 px-4 flex-grow-1 d-flex flex-column" style="max-width: 1600px;">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} no-print py-2">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</div>
+{% block mobile_nav %}
+{% if session.get('username') %}
+{% set cur = request.view_args.get('part_code') if request.view_args else None %}
+<nav class="m-bnav m-flex no-print" style="display:none;">
+    <a href="{{ url_for('dashboard') }}" class="{{ 'on' if request.endpoint == 'dashboard' }}"><span>🏠</span>{{ labels.ui_m_home }}</a>
+    {% for code in ['part1', 'part2', 'part3'] %}
+    <a href="{{ url_for('part_dashboard', part_code=code) }}" class="{{ 'on' if cur == code }}"
+       style="{{ ('color:' + PARTS[code].color) if cur == code }}"><span>{{ PARTS[code].icon }}</span>{{ labels['ui_m_nav_' + code] }}</a>
+    {% endfor %}
+    <button type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu"><span>☰</span>{{ labels.ui_m_menu }}</button>
+</nav>
+{% endif %}
+{% endblock %}
+<script src="/img-shrink.js"></script>
+</body>
+</html>

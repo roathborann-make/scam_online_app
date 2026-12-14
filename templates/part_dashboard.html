@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{{ labels[part.code + '_name'] }} - {{ labels.ui_m_dashboard }}{% endblock %}
+{% block content %}
+{% set sk = section.key %}
+{% set pc = part.code %}
+<style>
+.pd { max-width: 980px; margin: 0 auto; width: 100%; --c: {{ part.color }}; }
+.pd-h { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.pd-h .ic { font-size:1.7rem; }
+.pd-h .nm { font-weight:700; color:var(--c); font-size:1.15rem; flex:1; line-height:1.2; }
+.pd-h .nm small { display:block; color:#6B7682; font-weight:400; font-size:.74rem; }
+.pd-per { margin-bottom:10px; }
+.pd-per a, .pd-per select { border:1px solid #1E7FA8; color:#1E7FA8; background:#fff; border-radius:16px; padding:4px 12px; font-size:.8rem; text-decoration:none; white-space:nowrap; }
+.pd-per a.on { background:#1E7FA8; color:#fff; }
+.pd-kpi { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px, 1fr)); gap:8px; margin-bottom:10px; }
+.pd-kpi > div { background:#fff; border-radius:14px; padding:10px 6px; text-align:center; box-shadow:0 1px 3px rgba(0,0,0,.06); border-top:3px solid var(--c); }
+.pd-kpi b { display:block; font-size:1.45rem; color:var(--c); line-height:1.15; font-variant-numeric:tabular-nums; }
+.pd-kpi .money { grid-column:1/-1; } .pd-kpi .money b { font-size:1.6rem; }
+.pd-kpi small { font-size:.72rem; color:#6B7682; }
+.pd-act { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:12px; }
+.pd-act a { border-radius:12px; padding:9px 4px; text-align:center; font-weight:600; font-size:.82rem; text-decoration:none; background:#fff; color:var(--c); border:1px solid #E1E6ED; }
+.pd-act a.pri { background:var(--c); color:#fff; border-color:var(--c); }
+.pd-act a span { display:block; font-size:1.1rem; }
+.pd-grid { display:grid; grid-template-columns:1fr; gap:12px; }
+@media (min-width: 768px) { .pd-grid { grid-template-columns:1fr 1fr; } }
+.pd-box { background:#fff; border-radius:14px; padding:12px; box-shadow:0 1px 3px rgba(0,0,0,.06); min-width:0; }
+.pd-box h3 { font-size:.9rem; font-weight:700; color:var(--navy-deep); margin:0 0 10px; display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.pd-box h3 a, .pd-box h3 span { font-size:.75rem; font-weight:500; color:var(--c); text-decoration:none; }
+.pd-box h3 span { color:#6B7682; }
+.pd-bar { display:grid; grid-template-columns:minmax(70px, 34%) 1fr auto; align-items:center; gap:8px; margin-bottom:8px; font-size:.82rem; text-decoration:none; color:inherit; }
+.pd-bar .n { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pd-bar .t { height:12px; background:#EEF1F5; border-radius:0 6px 6px 0; overflow:hidden; display:flex; }
+.pd-bar .f { height:12px; background:var(--c); border-radius:0 6px 6px 0; }
+.pd-bar .stk { display:flex; height:12px; gap:2px; border-radius:0 6px 6px 0; overflow:hidden; }
+.pd-bar .stk .m { background:var(--c); } .pd-bar .stk .w { background:var(--c); opacity:.45; }
+.pd-bar .v { text-align:right; font-weight:700; color:var(--navy-deep); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.pd-bar .v small { font-weight:400; color:#B3261E; }
+.pd-lg { display:flex; gap:12px; font-size:.72rem; color:#6B7682; margin:-4px 0 8px; }
+.pd-lg i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; background:var(--c); }
+.pd-cols { display:flex; align-items:flex-end; gap:8px; height:110px; padding:0 2px; border-bottom:1px solid #E1E6ED; }
+.pd-cols .c { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; min-width:0; }
+.pd-cols .c b { font-size:.68rem; color:var(--navy-deep); margin-bottom:2px; white-space:nowrap; }
+.pd-cols .c div { width:70%; max-width:36px; background:var(--c); border-radius:4px 4px 0 0; min-height:2px; }
+.pd-cols .c div.zero { background:#E6EBF1; }
+.pd-cl { display:flex; gap:8px; padding:4px 2px 0; }
+.pd-cl span { flex:1; text-align:center; font-size:.66rem; color:#6B7682; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pd-rec { display:flex; align-items:center; gap:10px; padding:8px 0; border-top:1px solid #F0F2F5; font-size:.82rem; text-decoration:none; color:inherit; }
+.pd-rec:first-of-type { border-top:none; }
+.pd-rec .d { font-size:.7rem; color:#6B7682; width:62px; flex:0 0 62px; line-height:1.25; }
+.pd-rec .x { flex:1; min-width:0; } .pd-rec .x b { display:block; color:var(--navy-deep); }
+.pd-rec .x small { color:#6B7682; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.pd-rec .p { font-weight:700; color:var(--c); white-space:nowrap; }
+.pd-empty { color:#9AA3AD; font-size:.82rem; text-align:center; padding:14px 0; }
+</style>
+
+<div class="pd">
+  <div class="pd-h">
+    <span class="ic">{{ part.icon }}</span>
+    <div class="nm">{{ labels[pc + '_name'] }}<small>{{ labels.ui_m_dashboard }}{% if date_from %} · {{ date_from }} → {{ date_to }}{% endif %}</small></div>
+  </div>
+  <div class="m-chips pd-per d-flex gap-2 flex-wrap">
+    <a href="{{ url_for('part_dashboard', part_code=pc) }}" class="{{ 'on' if not active_period and not active_year }}">{{ labels.ui_m_all }}</a>
+    {% for p_key, p_label_key in [('last_month','ui_period_last_month'), ('this_month','ui_period_this_month'), ('quarter','ui_period_quarter'), ('half_year','ui_period_half_year'), ('year','ui_period_year')] %}
+    <a href="{{ url_for('part_dashboard', part_code=pc, period=p_key, year=active_year) }}" class="{{ 'on' if active_period == p_key }}">{{ labels[p_label_key] }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="pd-kpi">
+    {% for k in kpis if k.field in CURRENCY_FIELDS %}
+    <div class="money"><b>{{ k.total | khr }}</b><small>{{ k.label }}</small></div>
+    {% endfor %}
+    {% for k in kpis if k.field not in CURRENCY_FIELDS %}
+    <div><b>{{ k.total }}</b><small>{{ k.label }}</small></div>
+    {% endfor %}
+    <div><b>{{ n_provinces }}</b><small>{{ labels.ui_m_provinces }}</small></div>
+  </div>
+
+  <div class="pd-act">
+    <a class="pri" href="{{ url_for('add_data', part_code=pc, section_key=sk) }}"><span>➕</span>{{ labels.ui_m_add }}</a>
+    <a href="{{ url_for('report_data', part_code=pc, section_key=sk) }}"><span>📊</span>{{ labels.ui_m_report }}</a>
+    {% if session.get('permission') in ('Admin', 'Editor') %}
+    <a href="{{ url_for('import_excel') }}"><span>📥</span>{{ labels.ui_m_import }}</a>
+    {% else %}
+    <a href="{{ url_for('report_detail', part_code=pc, section_key=sk) }}"><span>📋</span>{{ labels.ui_m_detail }}</a>
+    {% endif %}
+  </div>
+
+  <div class="pd-grid">
+    <div class="pd-box">
+      <h3>{{ labels['field_' + cfg.bar] }} {{ labels.ui_m_by_province_title }}<a href="{{ url_for('report_data', part_code=pc, section_key=sk) }}">{{ labels.ui_m_see_all }} ›</a></h3>
+      {% for prov, v in by_province[:10] %}
+      <a class="pd-bar" href="{{ url_for('report_detail', part_code=pc, section_key=sk, province=prov) }}" title="{{ prov }}: {{ v | khr if cfg.bar in CURRENCY_FIELDS else v }}">
+        <span class="n">{{ prov }}</span>
+        <span class="t"><span class="f" style="width:{{ ((v / max_prov * 100) if max_prov else 0) | round(1) }}%;"></span></span>
+        <span class="v">{{ v | khr if cfg.bar in CURRENCY_FIELDS else v }}</span>
+      </a>
+      {% else %}<div class="pd-empty">{{ labels.ui_no_data }}</div>{% endfor %}
+    </div>
+
+    <div class="pd-box">
+      <h3>{{ labels.ui_m_ethnicity_title }}{% if eth_rows %}<span>{{ eth_rows|length }} · {{ eth_total }} {{ labels.ui_category_people_unit }}</span>{% endif %}</h3>
+      {% if eth_rows %}
+      <div class="pd-lg"><span><i></i>{{ labels.ui_m_male }}</span><span><i style="opacity:.45;"></i>{{ labels.ui_m_female }}</span></div>
+      {% for name, mf in eth_rows[:10] %}
+      {% set male = [mf[0] - mf[1], 0] | max %}
+      <div class="pd-bar" title="{{ name }}: {{ mf[0] }} ({{ labels.ui_m_female }} {{ mf[1] }})">
+        <span class="n">{{ name }}</span>
+        <span class="t" style="background:transparent;"><span class="stk" style="width:{{ ((mf[0] / max_eth * 100) if max_eth else 0) | round(1) }}%;">
+          {% if male %}<span class="m" style="flex:{{ male }};"></span>{% endif %}{% if mf[1] %}<span class="w" style="flex:{{ mf[1] }};"></span>{% endif %}
+        </span></span>
+        <span class="v">{{ mf[0] }}{% if mf[1] %} <small>({{ mf[1] }})</small>{% endif %}</span>
+      </div>
+      {% endfor %}
+      {% else %}<div class="pd-empty">{{ labels.ui_no_data }}</div>{% endif %}
+    </div>
+
+    <div class="pd-box">
+      <h3>{{ labels['field_' + cfg.month] }} {{ labels.ui_m_by_month }}</h3>
+      {% if month_bars %}
+      <div class="pd-cols">
+        {% for b in month_bars %}
+        <div class="c" title="{{ b.label }}: {{ b.value | khr if cfg.month in CURRENCY_FIELDS else b.value }}">
+          <b>{% if b.value %}{{ (b.value / 1000000) | round(1) ~ 'M' if cfg.month in CURRENCY_FIELDS else b.value }}{% endif %}</b>
+          <div class="{{ 'zero' if not b.value }}" style="height:{{ ((b.value / max_month * 85) if max_month else 0) | round(1) }}%;"></div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="pd-cl">{% for b in month_bars %}<span>{{ b.label }}</span>{% endfor %}</div>
+      {% else %}<div class="pd-empty">{{ labels.ui_no_data }}</div>{% endif %}
+    </div>
+
+    <div class="pd-box">
+      <h3>{{ labels.ui_m_recent }}<a href="{{ url_for('report_detail', part_code=pc, section_key=sk) }}">{{ labels.ui_m_see_all }} ›</a></h3>
+      {% for r in recent %}
+      <a class="pd-rec" href="{{ url_for('edit_data', part_code=pc, section_key=sk, record_id=r.id) }}">
+        <span class="d">{{ r.date }}</span>
+        <span class="x"><b>{{ r.province }}</b>{% if r.text %}<small>{{ r.text }}</small>{% endif %}</span>
+        <span class="p">{% if r.value %}{{ r.value | khr if cfg.bar in CURRENCY_FIELDS else r.value }} ›{% else %}›{% endif %}</span>
+      </a>
+      {% else %}<div class="pd-empty">{{ labels.ui_no_data }}</div>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

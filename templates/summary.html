@@ -1,0 +1,402 @@
+{% extends "base.html" %}
+{% block title %}{{ labels[part.code + '_section_name'] }} - របាយការណ៍{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3 no-print flex-wrap gap-2 d-only"
+     style="background: linear-gradient(90deg, #E8F0FE 0%, #E3FBF8 100%); padding: .7rem 1rem; border-radius: 8px; border-left: 4px solid {{ part.color }};">
+    <h5 class="mb-0 fw-bold" style="color: {{ part.color }};">{{ part.icon }} {{ labels[part.code + '_name'] }} — {{ labels[part.code + '_section_name'] }} — {{ labels.ui_report_suffix }} (សង្ខេបតាមខេត្ត)</h5>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('add_data', part_code=part.code, section_key=section.key) }}" class="btn btn-sm btn-success">➕ {{ labels.ui_add_new }}</a>
+        {% if part.code in ('part1', 'part2', 'part3') and session.get('permission') in ('Admin', 'Editor') %}
+        <a href="{{ url_for('import_excel') }}" class="btn btn-sm btn-warning">📥 នាំចូល Excel</a>
+        {% endif %}
+        {% if part.code == 'part4' %}
+        <form method="POST" action="{{ url_for('import_part4_locations_route') }}" class="d-inline"
+              onsubmit="return confirm('ទាញបញ្ចូលទិន្នន័យគ្រប់ខេត្តទាំង ២៥ (ជំនួសទិន្នន័យផ្នែកនេះដែលមានស្រាប់)?');">
+            <button type="submit" class="btn btn-sm btn-warning">📥 ទាញបញ្ចូលគ្រប់ខេត្ត</button>
+        </form>
+        {% endif %}
+        <button onclick="syncPrintText(); window.print();" class="btn btn-sm btn-outline-dark">🖨 Print Preview</button>
+        <a href="{{ url_for('export_summary_excel', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to) }}" class="btn btn-sm btn-outline-secondary" onclick="return appendPrintTextToLink(this)">⬇ Export Excel</a>
+        <a href="{{ url_for('export_summary_pdf', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to) }}" class="btn btn-sm btn-outline-danger" onclick="return appendPrintTextToLink(this)">📄 Export PDF</a>
+        <a href="{{ url_for('report_detail', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to) }}" class="btn btn-sm btn-outline-primary">📋 មើលទាំងអស់ (Detail)</a>
+        <a href="{{ url_for('part_page', part_code=part.code) }}" class="btn btn-sm btn-secondary">⬅ {{ labels.ui_back }}</a>
+    </div>
+</div>
+
+<div class="d-only">{% include "_total_card.html" %}</div>
+
+{% include "_summary_mobile.html" %}
+
+<div class="card p-2 mb-2 no-print d-only">
+    <form method="GET" class="d-flex align-items-center gap-2 toolbar-row flex-wrap">
+        <input type="text" name="q" class="form-control form-control-sm" style="width:160px;" placeholder="{{ labels.ui_search_placeholder }}" value="{{ q }}">
+        <div class="input-group input-group-sm" style="width:150px;">
+            <input type="text" name="date_from" id="summaryDateFromText" class="form-control form-control-sm" placeholder="dd-mm-yyyy" value="{{ date_from }}">
+            <button type="button" class="btn btn-outline-secondary" onclick="openPicker('summaryDateFromText','summaryDateFromPicker')">📅</button>
+        </div>
+        <span class="text-muted">→</span>
+        <div class="input-group input-group-sm" style="width:150px;">
+            <input type="text" name="date_to" id="summaryDateToText" class="form-control form-control-sm" placeholder="dd-mm-yyyy" value="{{ date_to }}">
+            <button type="button" class="btn btn-outline-secondary" onclick="openPicker('summaryDateToText','summaryDateToPicker')">📅</button>
+        </div>
+        <input type="date" id="summaryDateFromPicker" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;">
+        <input type="date" id="summaryDateToPicker" style="position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;">
+        <button type="submit" class="btn btn-sm btn-primary">🔍 {{ labels.ui_search }}</button>
+        <a href="{{ url_for('report_data', part_code=part.code, section_key=section.key) }}" class="btn btn-sm btn-outline-dark">Clear</a>
+
+        <div style="flex:1 1 auto;"></div>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-center">
+            {% for p_key, p_label_key in [('last_month','ui_period_last_month'), ('this_month','ui_period_this_month'), ('quarter','ui_period_quarter'), ('half_year','ui_period_half_year'), ('year','ui_period_year')] %}
+            <a href="{{ url_for('report_data', part_code=part.code, section_key=section.key, period=p_key, year=active_year) }}"
+               class="btn btn-sm {{ 'btn-primary' if active_period == p_key else 'btn-outline-primary' }}">{{ labels[p_label_key] }}</a>
+            {% endfor %}
+            <select id="summaryYearSelect" class="form-select form-select-sm" style="width:auto;" onchange="changeYear(this.value)">
+                <option value="">{{ labels.ui_year_any }}</option>
+                {% for y in year_options %}
+                <option value="{{ y }}" {% if active_year == y|string %}selected{% endif %}>{{ y }}</option>
+                {% endfor %}
+            </select>
+            {% if active_period or active_year %}
+            <a href="{{ url_for('report_data', part_code=part.code, section_key=section.key) }}" class="btn btn-sm btn-outline-secondary">✕ {{ labels.ui_period_clear }}</a>
+            {% endif %}
+        </div>
+
+        <div style="flex:1 1 auto;"></div>
+
+        <div class="btn-group btn-group-sm">
+            <button type="button" id="summaryFontDec" class="btn btn-outline-secondary" title="Decrease text size">A<sub>−</sub></button>
+            <button type="button" id="summaryFontReset" class="btn btn-outline-secondary" title="Reset text size">A</button>
+            <button type="button" id="summaryFontInc" class="btn btn-outline-secondary" title="Increase text size">A<sup>+</sup></button>
+        </div>
+        <button type="button" id="summaryFitColumns" class="btn btn-sm btn-outline-secondary" title="Show all columns, fit to screen">📐 Fit</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#summaryColumnModal">⚙️ Columns</button>
+    </form>
+</div>
+<script>
+function openPicker(textId, pickerId) {
+    var picker = document.getElementById(pickerId);
+    var text = document.getElementById(textId);
+    if (!picker) return;
+    if (text && text.value) {
+        var parts = text.value.split('-');
+        if (parts.length === 3) picker.value = parts[2] + '-' + parts[1] + '-' + parts[0];
+    }
+    if (typeof picker.showPicker === 'function') {
+        picker.showPicker();
+    } else {
+        picker.focus();
+        picker.click();
+    }
+}
+(function() {
+    [['summaryDateFromText', 'summaryDateFromPicker'], ['summaryDateToText', 'summaryDateToPicker']].forEach(function(pair) {
+        var text = document.getElementById(pair[0]);
+        var picker = document.getElementById(pair[1]);
+        if (!text || !picker) return;
+        picker.addEventListener('change', function() {
+            var parts = (picker.value || '').split('-');
+            if (parts.length === 3) text.value = parts[2] + '-' + parts[1] + '-' + parts[0];
+        });
+    });
+})();
+function changeYear(year) {
+    var url = new URL(window.location.href);
+    if (year) { url.searchParams.set('year', year); } else { url.searchParams.delete('year'); }
+    if (!url.searchParams.get('period')) { url.searchParams.set('period', 'year'); }
+    window.location.href = url.toString();
+}
+</script>
+
+<div class="modal fade" id="summaryColumnModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title">Show / Hide &amp; Reorder Columns</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small">Check to show a column. Use ↑ ↓ to reorder.</p>
+                <ul class="list-group" id="summaryColumnList">
+                    {% for f in summary_fields %}
+                    <li class="list-group-item d-flex align-items-center gap-2" data-field="{{ f }}">
+                        <input type="checkbox" class="form-check-input column-toggle" data-field="{{ f }}" checked>
+                        <span class="flex-grow-1">{{ labels['field_' + f] }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary col-move-up">↑</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary col-move-down">↓</button>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-danger column-settings-reset">Reset to Default</button>
+                <button type="button" class="btn btn-sm btn-primary" data-bs-dismiss="modal">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="print-only text-center mb-2">
+    <div id="printHeaderDisplay" class="fw-bold" style="font-size:1.1rem;"></div>
+    <div id="printNoteDisplay" class="fst-italic small"></div>
+</div>
+
+<div class="table-responsive m-table-wrap" data-top-scroll="1">
+{% if part.code == 'part4' %}
+    <table id="summaryTable" class="table table-bordered table-sm bg-white mb-0" style="table-layout:fixed; width:100%; border-collapse:collapse; font-size:0.78rem;">
+        <colgroup>
+            <col style="width:3.2%;">
+            <col style="width:8%;">
+            <col style="width:17%;">
+            <col style="width:4.2%;">
+            <col style="width:34%;">
+            <col style="width:4.2%;">
+            <col style="width:5.5%;">
+            <col style="width:5.5%;">
+            <col style="width:5.5%;">
+            <col style="width:5%;">
+            <col class="no-print" style="width:7.9%;">
+        </colgroup>
+        <thead>
+            <tr>
+                <th rowspan="2" class="text-center align-middle" style="background:#0b3d6e; color:#fff;">ល.រ</th>
+                <th rowspan="2" class="text-center align-middle" style="background:#0b3d6e; color:#fff;">រាជធានី-ខេត្ត</th>
+                <th colspan="2" class="text-center" style="background:#0e7a4b; color:#fff;">ទីតាំងបិទដោយស្ម័គ្រចិត្ត</th>
+                <th colspan="2" class="text-center" style="background:#0e7a4b; color:#fff;">ទីតាំងបង្ក្រាបដោយសមត្ថកិច្ច</th>
+                <th colspan="3" class="text-center" style="background:#0e7a4b; color:#fff;">ចំណាត់ការ (ទីតាំង)</th>
+                <th rowspan="2" class="text-center align-middle" style="background:#0b3d6e; color:#fff;">សរុប<br>ទីតាំង</th>
+                <th rowspan="2" class="text-center align-middle no-print" style="background:#0b3d6e; color:#fff;">សកម្មភាព</th>
+            </tr>
+            <tr>
+                <th class="text-center" style="background:#EEF2F7; color:#071E36; font-weight:700; white-space:normal;">ក្រុង/ស្រុក/ខណ្ឌ</th>
+                <th class="text-center" style="background:#EEF2F7; color:#071E36; font-weight:700; white-space:normal;">ចំនួន</th>
+                <th class="text-center" style="background:#EEF2F7; color:#071E36; font-weight:700; white-space:normal;">ក្រុង/ស្រុក/ខណ្ឌ</th>
+                <th class="text-center" style="background:#EEF2F7; color:#071E36; font-weight:700; white-space:normal;">ចំនួន</th>
+                <th class="text-center" style="background:#EEF2F7; color:#071E36; font-weight:700; white-space:normal;">បញ្ជូនទៅតុលាការ</th>
+                <th class="text-center" style="background:#EEF2F7; color:#071E36; font-weight:700; white-space:normal;">អប់រំ/កិច្ចសន្យា</th>
+                <th class="text-center" style="background:#EEF2F7; color:#071E36; font-weight:700; white-space:normal;">កំពុងស្រាវជ្រាវ</th>
+            </tr>
+            <tr>
+                <td colspan="2" class="text-center fw-bold" style="background:#0b3d6e; color:#ffd23f;">សរុប / TOTAL</td>
+                <td style="background:#0b3d6e;"></td>
+                <td class="text-center fw-bold" style="background:#0b3d6e; color:#ffd23f;">{{ grand_total.voluntary_count or '' }}</td>
+                <td style="background:#0b3d6e;"></td>
+                <td class="text-center fw-bold" style="background:#0b3d6e; color:#ffd23f;">{{ grand_total.suppressed_count or '' }}</td>
+                <td class="text-center fw-bold" style="background:#0b3d6e; color:#ffd23f;">{{ grand_total.court_count or '' }}</td>
+                <td class="text-center fw-bold" style="background:#0b3d6e; color:#ffd23f;">{{ grand_total.no_court_count or '' }}</td>
+                <td class="text-center fw-bold" style="background:#0b3d6e; color:#ffd23f;">{{ grand_total.investigating_count or '' }}</td>
+                <td class="text-center fw-bold" style="background:#0b3d6e; color:#ffd23f;">{{ grand_total.total_locations or '' }}</td>
+                <td class="no-print" style="background:#0b3d6e;"></td>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in summary_rows %}
+            <tr class="row-divided">
+                <td class="text-center">{{ loop.index }}</td>
+                <td class="cell-province">{{ r.province }}</td>
+                <td class="cell-tags">{{ r.text_loc_voluntary | loc_tags }}</td>
+                <td class="cell-num">{{ r.sum_voluntary_count or '' }}{% if not r.sum_voluntary_count %}<span class="cell-none">គ្មាន</span>{% endif %}</td>
+                <td class="cell-tags">{{ r.text_loc_suppressed | loc_tags }}</td>
+                <td class="cell-num">{{ r.sum_suppressed_count or '' }}{% if not r.sum_suppressed_count %}<span class="cell-none">គ្មាន</span>{% endif %}</td>
+                <td class="cell-num">{{ r.sum_court_count or '' }}{% if not r.sum_court_count %}<span class="cell-none">គ្មាន</span>{% endif %}</td>
+                <td class="cell-num">{{ r.sum_no_court_count or '' }}{% if not r.sum_no_court_count %}<span class="cell-none">គ្មាន</span>{% endif %}</td>
+                <td class="cell-num">{{ r.sum_investigating_count or '' }}{% if not r.sum_investigating_count %}<span class="cell-none">គ្មាន</span>{% endif %}</td>
+                <td class="cell-num cell-total">{{ r.sum_total_locations or '' }}{% if not r.sum_total_locations %}<span class="cell-none">គ្មាន</span>{% endif %}</td>
+                <td class="text-center no-print">
+                    <a href="{{ url_for('report_detail', part_code=part.code, section_key=section.key, province=r.province) }}" class="btn btn-sm btn-outline-primary">Detail</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="11" class="text-center text-muted">{{ labels.ui_no_data }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <table id="summaryTable" class="table table-bordered table-sm table-hover bg-white mb-0" style="border-collapse:separate; border-spacing:0;">
+        <colgroup>
+            <col data-field="no" style="width:50px;">
+            {% if part.code == 'part4' %}<col style="width:110px;">{% endif %}
+            <col data-resize="province">
+            {% for f in summary_fields %}
+            <col data-field="{{ f }}">
+            {% endfor %}
+            <col style="width:80px;">
+        </colgroup>
+        <thead>
+            {% if header_rows3 %}
+            <tr class="stick-0" data-sticky-top="0" style="height:46px;">
+                <th rowspan="3" data-resize="no" class="align-middle text-center" style="background:var(--navy-deep); color:#fff;">No</th>
+                <th rowspan="3" data-resize="province" class="align-middle text-center" style="background:var(--navy-deep); color:#fff;">រាជធានី/ខេត្ត</th>
+                {% for key, span, rs in header_rows3.top %}
+                {% if key %}
+                <th colspan="{{ span }}" rowspan="{{ rs }}" class="text-center fw-bold align-middle" title="{{ labels[key] }}"
+                    style="background: {{ part.color }}; {% if loop.index0 % 2 == 1 %}filter:brightness(0.8);{% endif %} color:#fff; border: 2px solid var(--gold); border-bottom: none; font-size:0.82rem; padding:8px 4px;">
+                    {{ labels[key] }}
+                </th>
+                {% else %}
+                <th colspan="{{ span }}" rowspan="{{ rs }}" style="background:var(--navy-deep); border: 2px solid var(--gold); border-bottom: none;"></th>
+                {% endif %}
+                {% endfor %}
+                <th rowspan="3" class="align-middle text-center no-print" style="background:var(--navy-deep); color:#fff;">{{ labels.ui_col_action }}</th>
+            </tr>
+            <tr class="stick-1" data-sticky-top="46" style="height:46px;">
+                {% for skey, span in header_rows3.second %}
+                <th colspan="{{ span }}" class="text-center fw-semibold sub-group-head">{{ labels[skey] if skey else '' }}</th>
+                {% endfor %}
+            </tr>
+            <tr class="stick-2 field-head" data-sticky-top="92" style="height:46px;">
+                {% for f in summary_fields %}
+                <th data-field="{{ f }}" class="text-center">{{ labels['field_' + f] }}{% if f == PART2_INCIDENT_FIELDS[0] and 'village' not in summary_fields %} · {{ labels.field_village }} · {{ labels.field_commune }} · {{ labels.field_district }}{% endif %}</th>
+                {% endfor %}
+            </tr>
+            {% elif header_plan %}
+            <tr class="stick-0" data-sticky-top="0" style="height:46px;">
+                <th rowspan="2" data-resize="no" class="align-middle text-center" style="background:var(--navy-deep); color:#fff;">No</th>
+                {% if part.code == 'part4' %}<th rowspan="2" class="align-middle text-center" style="background:var(--navy-deep); color:#fff;">{{ labels.field_report_period }}</th>{% endif %}
+                <th rowspan="2" data-resize="province" class="align-middle text-center" style="background:var(--navy-deep); color:#fff;">រាជធានី/ខេត្ត</th>
+                {% for key, span in header_plan %}
+                {% if key %}
+                <th colspan="{{ span }}" class="text-center fw-bold" title="{{ labels[key] }}"
+                    style="background: {{ part.color }}; {% if loop.index0 % 2 == 1 %}filter:brightness(0.8);{% endif %} color:#fff; border: 2px solid var(--gold); border-bottom: none; font-size:0.82rem; padding:8px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    {{ labels[key] }}
+                </th>
+                {% else %}
+                <th colspan="{{ span }}" style="background:var(--navy-deep); border: 2px solid var(--gold); border-bottom: none;"></th>
+                {% endif %}
+                {% endfor %}
+                <th rowspan="2" class="align-middle text-center no-print" style="background:var(--navy-deep); color:#fff;">{{ labels.ui_col_action }}</th>
+            </tr>
+            <tr class="stick-1 field-head" data-sticky-top="46" style="height:46px;">
+                {% for f in summary_fields %}
+                <th data-field="{{ f }}" class="text-center">{{ labels['field_' + f] }}{% if f == PART2_INCIDENT_FIELDS[0] and 'village' not in summary_fields %} · {{ labels.field_village }} · {{ labels.field_commune }} · {{ labels.field_district }}{% endif %}</th>
+                {% endfor %}
+            </tr>
+            {% else %}
+            <tr class="stick-0" data-sticky-top="0" style="height:46px;">
+                <th data-resize="no" class="text-center" style="background:var(--navy-deep); color:#fff;">No</th>
+                {% if part.code == 'part4' %}<th class="text-center" style="background:var(--navy-deep); color:#fff;">{{ labels.field_report_period }}</th>{% endif %}
+                <th data-resize="province" class="text-center" style="background:var(--navy-deep); color:#fff;">រាជធានី/ខេត្ត</th>
+                {% for f in summary_fields %}
+                <th data-field="{{ f }}" class="text-center" style="background:{{ part.color }}; color:#fff;">{{ labels['field_' + f] }}</th>
+                {% endfor %}
+                <th class="text-center no-print" style="background:var(--navy-deep); color:#fff;">{{ labels.ui_col_action }}</th>
+            </tr>
+            {% endif %}
+            <tr class="{{ 'stick-3' if header_rows3 else ('stick-2' if header_plan else 'stick-1') }}" data-sticky-top="{{ 138 if header_rows3 else (92 if header_plan else 46) }}" style="height:46px;">
+                <td colspan="{{ 3 if part.code == 'part4' else 2 }}" class="text-center fw-bold" style="background:var(--navy); color:var(--amber); border-color:var(--gold);">សរុប / TOTAL</td>
+                {% for f in summary_fields %}
+                <td data-field="{{ f }}" class="text-center fw-bold" style="background:var(--navy); color:var(--amber); border-color:var(--gold);">
+                    {% if f in numeric_fields %}<span class="{{ 'money' if f in CURRENCY_FIELDS }}">{{ (grand_total[f] | khr if f in CURRENCY_FIELDS else grand_total[f]) if grand_total[f] else '' }}</span>{% endif %}
+                </td>
+                {% endfor %}
+                <td class="no-print" style="background:var(--navy); color:var(--amber); border-color:var(--gold);"></td>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in summary_rows %}
+            <tr class="row-divided" style="cursor:pointer;" ondblclick="window.location.href='{{ url_for('report_detail', part_code=part.code, section_key=section.key, province=r.province, q=q, date_from=date_from, date_to=date_to) }}'" title="ចុចទ្វេដងដើម្បីមើលលម្អិត">
+                <td class="text-center">{{ loop.index }}</td>
+                {% if part.code == 'part4' %}<td class="text-center">{{ r.report_period or '' }}</td>{% endif %}
+                <td class="cell-province">
+                    <a href="{{ url_for('report_detail', part_code=part.code, section_key=section.key, province=r.province, q=q, date_from=date_from, date_to=date_to) }}"
+                       class="fw-bold" style="color:var(--navy); text-decoration:underline; text-decoration-style:dotted;" onclick="event.stopPropagation();">{{ r.province }}</a>
+                </td>
+                {% for f in summary_fields %}
+                {% if f in nat_from_eth %}
+                {% set n_eth = r['text_' + nat_from_eth[f]] | eth_distinct %}
+                <td data-field="{{ f }}" class="cell-num">{% if n_eth %}{{ n_eth }}{% else %}<span class="cell-none">-</span>{% endif %}</td>
+                {% elif f in numeric_fields %}
+                <td data-field="{{ f }}" class="cell-num{% if f in CURRENCY_FIELDS %} money{% endif %}">
+                    {% if r['sum_' + f] %}{{ r['sum_' + f] | khr if f in CURRENCY_FIELDS else r['sum_' + f] }}{% else %}<span class="cell-none">-</span>{% endif %}
+                </td>
+                {% elif f in ETHNICITY_GENDER_FIELDS %}
+                <td data-field="{{ f }}" class="cell-tags">{% if r['text_' + f] %}{{ r['text_' + f] | eth_chips }}{% else %}<span class="cell-none">-</span>{% endif %}</td>
+                {% elif f == PART2_INCIDENT_FIELDS[0] and 'village' not in summary_fields %}
+                <td data-field="{{ f }}" class="cell-incidents">
+                    {% for inc in r.incidents %}
+                    <div class="incident"><span class="inc-no">{{ loop.index }}</span><div>
+                        <div class="inc-place">{{ inc[0] or '-' }}</div>
+                        <div class="inc-addr">{% if inc[1] %}{{ labels.field_village }} {{ inc[1] }}{% endif %}{% if inc[2] %} · {{ labels.field_commune }} {{ inc[2] }}{% endif %}{% if inc[3] %} · {{ labels.field_district }} {{ inc[3] }}{% endif %}</div>
+                    </div></div>
+                    {% else %}<span class="cell-none">-</span>{% endfor %}
+                </td>
+                {% else %}
+                <td data-field="{{ f }}" class="cell-text">{% if r['text_' + f] %}{{ r['text_' + f] }}{% else %}<span class="cell-none">-</span>{% endif %}</td>
+                {% endif %}
+                {% endfor %}
+                <td class="text-center no-print">
+                    <a href="{{ url_for('report_detail', part_code=part.code, section_key=section.key, province=r.province, q=q, date_from=date_from, date_to=date_to) }}"
+                       class="btn btn-sm btn-outline-primary">🔍 Detail</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="{{ summary_fields|length + (4 if part.code == 'part4' else 3) }}" class="text-center text-muted">{{ labels.ui_no_data }}</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+</div>
+
+<script>
+// Live filter: as soon as 2+ characters are typed, instantly hide/show
+// already-loaded rows client-side. Pressing Search/Enter still does the
+// full server-side search across all records.
+(function() {
+    var searchInput = document.querySelector('input[name="q"]');
+    var table = document.getElementById('summaryTable');
+    if (!searchInput || !table) return;
+    var tbody = table.querySelector('tbody');
+    if (!tbody) return;
+    var allRows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+    searchInput.addEventListener('input', function() {
+        var val = searchInput.value.trim().toLowerCase();
+        allRows.forEach(function(row) {
+            if (val.length < 2) {
+                row.style.display = '';
+                return;
+            }
+            var text = row.textContent.toLowerCase();
+            row.style.display = text.indexOf(val) !== -1 ? '' : 'none';
+        });
+    });
+})();
+</script>
+
+<script>
+function syncPrintText() {
+    var headerEl = document.getElementById('printHeaderInput');
+    var noteEl = document.getElementById('printNoteInput');
+    var headerDisplay = document.getElementById('printHeaderDisplay');
+    var noteDisplay = document.getElementById('printNoteDisplay');
+    if (headerDisplay) headerDisplay.textContent = headerEl ? headerEl.value : '';
+    if (noteDisplay) noteDisplay.textContent = noteEl ? noteEl.value : '';
+}
+function appendPrintTextToLink(link) {
+    var headerEl = document.getElementById('printHeaderInput');
+    var noteEl = document.getElementById('printNoteInput');
+    var header = headerEl ? headerEl.value.trim() : '';
+    var note = noteEl ? noteEl.value.trim() : '';
+    if (!header && !note) return true;
+    var url = new URL(link.href, window.location.origin);
+    if (header) url.searchParams.set('print_header', header);
+    if (note) url.searchParams.set('print_note', note);
+    link.href = url.toString();
+    return true;
+}
+syncPrintText();
+</script>
+<script>
+(function() {
+    var partCode = {{ part.code | tojson }};
+    if (partCode === 'part4') return;
+    var allFields = {{ summary_fields | tojson }};
+    var storageBase = 'scamapp_summary_' + {{ (UI_STRUCTURE_VERSION + '_' + part.code + '_' + section.key + '_' + fields_version) | tojson }};
+    initColumnSettings('summaryTable', 'summaryColumnList', storageBase + '_columns', allFields.slice(), allFields.slice(), storageBase + '_widths');
+    initColumnResize('summaryTable', storageBase + '_widths');
+    initFontSizeControl('summaryTable', storageBase + '_fontsize', 'summaryFontInc', 'summaryFontDec', 'summaryFontReset');
+    initFitColumnsButton('summaryFitColumns', 'summaryTable', storageBase + '_columns', storageBase + '_widths', allFields);
+    initFreezePane('summaryTable', 2);
+})();
+</script>
+{% endblock %}
