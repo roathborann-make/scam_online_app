@@ -79,6 +79,14 @@ export const extractPrompt = (province) => ({
 
 export const nationalPrompt = { system: NATIONAL_SYSTEM };
 
+export function nationalUserText(data, missing) {
+  return `ចំនួនរបាយការណ៍ដែលទទួលបាន៖ ${data.length}/២៥។ ខេត្តមិនទាន់ផ្ញើ៖ ${missing.join(' ') || 'គ្មាន'}។\nទិន្នន័យខេត្ត (JSON)៖\n${JSON.stringify(data)}`;
+}
+
+// Free way (no API key): the same instructions, copied into an ordinary Claude chat with the PDF attached.
+export const chatProvincePrompt = (province) => `${EXTRACT_SYSTEM}\n\nឯកសារដែលភ្ជាប់ជាមួយសារនេះ ជារបាយការណ៍របស់៖ ${province}។ សូមអានឯកសារទាំងអស់ ហើយឆ្លើយតែ JSON មួយក្នុងប្លុកកូដ។`;
+export const chatNationalPrompt = (text) => `${NATIONAL_SYSTEM}\n\n${text}\n\nសូមឆ្លើយតែ JSON មួយក្នុងប្លុកកូដ។`;
+
 export function lines(v) {
   return Array.isArray(v) ? v.map((x) => String(x).trim()).filter(Boolean) : String(v || '').split('\n').map((x) => x.replace(/^[•\-–]\s*/, '').trim()).filter(Boolean);
 }

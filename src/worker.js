@@ -888,7 +888,10 @@ H.sitrep_view = async (ctx, a) => {
   const curData = cur ? byP[cur] || {} : {};
   const curText = Object.fromEntries(S.POINTS.map(([k]) => [k, (curData[k] || []).join('\n')]));
   const national = parseJson(rep.national, null);
+  const natData = S.PROVINCE_ORDER.filter((p) => byP[p]).map((p) => { const { file_names, updated_by, updated_at, ...d } = byP[p]; return { province: p, ...d }; });
   return render(ctx, 'sitrep_view.html', {
+    chat_province: cur ? S.chatProvincePrompt(cur) : '',
+    chat_national: natData.length ? S.chatNationalPrompt(S.nationalUserText(natData, S.PROVINCE_ORDER.filter((p) => !byP[p]))) : '',
     rep, provinces, cur, cur_data: curData, cur_text: curText, points: S.POINTS, national_parts: S.NATIONAL_PARTS,
     national_text: national ? S.nationalToText(national) : {}, has_national: !!national, n_got: rows.length,
     ai_ready: !!ctx.env.ANTHROPIC_API_KEY
@@ -930,7 +933,7 @@ H.sitrep_generate = async (ctx, a) => {
   const rows = await ctx.db.all('SELECT province, data FROM sitrep_province WHERE report_id = ?', [rep.id]);
   const data = S.PROVINCE_ORDER.filter((p) => rows.some((r) => r.province === p)).map((p) => ({ province: p, ...parseJson(rows.find((r) => r.province === p).data, {}) }));
   const missing = S.PROVINCE_ORDER.filter((p) => !rows.some((r) => r.province === p));
-  const text = `ចំនួនរបាយការណ៍ដែលទទួលបាន៖ ${data.length}/២៥។ ខេត្តមិនទាន់ផ្ញើ៖ ${missing.join(' ') || 'គ្មាន'}។\nទិន្នន័យខេត្ត (JSON)៖\n${JSON.stringify(data)}`;
+  const text = S.nationalUserText(data, missing);
   return S.aiStream(ctx.env, S.nationalPrompt.system, '', JSON.stringify({ type: 'text', text }), '', 16000);
 };
 

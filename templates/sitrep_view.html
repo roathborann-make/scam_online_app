@@ -7,6 +7,7 @@
   .sr-cur{border-color:#0B2E4F;box-shadow:0 0 0 2px #F2B01E}
   .sr-live{white-space:pre-wrap;background:#0B2E4F;color:#cfe0f2;font-size:.8rem;max-height:180px;overflow:auto;border-radius:8px;padding:.6rem;display:none}
   .sr-ta{line-height:1.7}
+.sr-chat{background:#F1F8F1;border:1px dashed #5BA45B;border-radius:6px;padding:8px 10px}
 </style>
 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2" style="background: linear-gradient(90deg, #E8F0FE 0%, #E3FBF8 100%); padding: .7rem 1rem; border-radius: 8px; border-left: 4px solid #0E6E46;">
     <h6 class="mb-0 fw-bold" style="color:#0E6E46; max-width:760px;">📝 {{ rep.title }}</h6>
@@ -17,7 +18,7 @@
     </div>
 </div>
 {% if not ai_ready %}
-<div class="alert alert-warning">⚠️ AI មិនទាន់ដំណើរការ — ត្រូវកំណត់ <b>ANTHROPIC_API_KEY</b> នៅក្នុង Cloudflare។ ទោះយ៉ាងណា បងនៅតែអាចបញ្ចូល និងកែខ្លឹមសារដោយដៃបាន។</div>
+<div class="alert alert-info py-2">💬 <b>របៀបឥតគិតថ្លៃ៖</b> ប្រើឆាត Claude (claude.ai) របស់បង — ចម្លង Prompt → បើកឆាតថ្មី ភ្ជាប់ PDF → ចម្លងចម្លើយមកបិទភ្ជាប់វិញ។ (ប៊ូតុង AI ស្វ័យប្រវត្តិ ដំណើរការតែពេលមាន <b>ANTHROPIC_API_KEY</b>។)</div>
 {% endif %}
 
 <div class="card p-3 mb-3">
@@ -40,10 +41,19 @@
         <label class="form-label fw-bold mb-1">🤖 ភ្ជាប់របាយការណ៍ខេត្ត (PDF ឬរូបថត — អាចជ្រើសច្រើន) ហើយឲ្យ AI អាន</label>
         <div class="d-flex gap-2 flex-wrap">
             <input type="file" id="srFiles" class="form-control" style="max-width:420px;" accept="application/pdf,image/jpeg,image/png,image/webp" multiple>
-            <button type="button" id="srRead" class="btn btn-primary" {{ 'disabled' if not ai_ready }}>🤖 AI អានរបាយការណ៍</button>
+            {% if ai_ready %}<button type="button" id="srRead" class="btn btn-primary">🤖 AI អានរបាយការណ៍</button>{% endif %}
         </div>
         <div class="small text-muted mt-1">AI បំពេញប្រអប់ខាងក្រោមដោយស្វ័យប្រវត្តិ (~៣០–៩០ វិនាទី)។ សូមពិនិត្យ និងកែ មុនចុច «រក្សាទុក»។{% if cur_data.file_names %} · ឯកសារលើកមុន៖ {{ cur_data.file_names }}{% endif %}</div>
         <div id="srLive" class="sr-live mt-2"></div>
+        <div class="sr-chat mt-2">
+            <b>💬 ឥតគិតថ្លៃ — ប្រើឆាត Claude</b>
+            <div class="small mt-1">① <button type="button" class="btn btn-sm btn-outline-primary py-0" data-copy="srPromptP">📋 ចម្លង Prompt ({{ cur }})</button>
+            ② <a href="https://claude.ai/new" target="_blank" rel="noopener">បើកឆាតថ្មី</a> → បិទភ្ជាប់ Prompt + ភ្ជាប់ PDF/រូបថតខេត្ត → ផ្ញើ
+            ③ ចម្លងចម្លើយ (JSON) មកបិទភ្ជាប់ខាងក្រោម</div>
+            <textarea id="srPromptP" class="d-none">{{ chat_province }}</textarea>
+            <textarea id="srPasteP" rows="3" class="form-control form-control-sm mt-1" placeholder="បិទភ្ជាប់ចម្លើយរបស់ Claude នៅទីនេះ…"></textarea>
+            <button type="button" id="srFillP" class="btn btn-sm btn-success mt-1">⬇ បំពេញប្រអប់ពីចម្លើយ</button>
+        </div>
     </div>
     <form method="POST" action="{{ url_for('sitrep_province_save', rid=rep.id) }}" id="srForm">
         <input type="hidden" name="province" value="{{ cur }}">
@@ -76,10 +86,21 @@
 <div class="card p-3 mb-3" id="national" style="border-top:4px solid #F2B01E;">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
         <b style="color:#0B2E4F;">② របាយការណ៍សង្ខេបថ្នាក់ជាតិ</b>
-        <button type="button" id="srGen" class="btn btn-warning fw-bold" {{ 'disabled' if not ai_ready or not n_got }}>🤖 AI សរសេររបាយការណ៍ជាតិ ({{ n_got }} ខេត្ត)</button>
+        {% if ai_ready %}<button type="button" id="srGen" class="btn btn-warning fw-bold" {{ 'disabled' if not n_got }}>🤖 AI សរសេររបាយការណ៍ជាតិ ({{ n_got }} ខេត្ត)</button>{% endif %}
     </div>
     <div class="small text-muted mb-2">AI ចងក្រងខ្លឹមសារពីខេត្តទាំងអស់ជារបាយការណ៍តាមទម្រង់ I–VI (~១–៣ នាទី)។ តារាង I.២ និងចំនួនខេត្ត គណនាដោយស្វ័យប្រវត្តិ។ <b>ក្នុងប្រអប់ II និង III៖</b> ជួរដែលចាប់ផ្តើមដោយ <code>#</code> = ចំណងជើងរង។ <b>IV៖</b> «ចំណងជើង៖ ខ្លឹមសារ»។</div>
     <div id="srGenLive" class="sr-live mb-2"></div>
+    <div class="sr-chat mb-2">
+        <b>💬 ឥតគិតថ្លៃ — ប្រើឆាត Claude</b>
+        {% if chat_national %}
+        <div class="small mt-1">① <button type="button" class="btn btn-sm btn-outline-primary py-0" data-copy="srPromptN">📋 ចម្លង Prompt + ទិន្នន័យ {{ n_got }} ខេត្ត</button>
+        ② <a href="https://claude.ai/new" target="_blank" rel="noopener">បើកឆាតថ្មី</a> → បិទភ្ជាប់ → ផ្ញើ
+        ③ ចម្លងចម្លើយ (JSON) មកបិទភ្ជាប់ខាងក្រោម</div>
+        <textarea id="srPromptN" class="d-none">{{ chat_national }}</textarea>
+        <textarea id="srPasteN" rows="3" class="form-control form-control-sm mt-1" placeholder="បិទភ្ជាប់ចម្លើយរបស់ Claude នៅទីនេះ…"></textarea>
+        <button type="button" id="srFillN" class="btn btn-sm btn-success mt-1">⬇ បំពេញប្រអប់ពីចម្លើយ</button>
+        {% else %}<div class="small text-muted">សូមបញ្ចូលរបាយការណ៍ខេត្តយ៉ាងហោចណាស់ ១ ជាមុនសិន។</div>{% endif %}
+    </div>
     <form method="POST" action="{{ url_for('sitrep_national_save', rid=rep.id) }}" id="srNat">
         <label class="form-label fw-bold mb-1">ចំណងជើង</label>
         <textarea name="title" rows="2" class="form-control sr-ta mb-2">{{ rep.title }}</textarea>
@@ -121,6 +142,41 @@
   }
   function jsonOf(t) { var a = t.indexOf('{'), b = t.lastIndexOf('}'); return JSON.parse(t.slice(a, b + 1)); }
   function fail(box, res) { return res.text().then(function (t) { box.textContent = '❌ ' + res.status + ' ' + t.slice(0, 400); }); }
+  function arr(v) { return Array.isArray(v) ? v : (v ? [String(v)] : []); }
+  function fillP(d) {
+    document.getElementById('sr_status').value = d.status || '';
+    document.getElementById('srNoCase').checked = !!d.no_case;
+    {% for pt in points %}document.getElementById('sr_{{ pt[0] }}').value = arr(d['{{ pt[0] }}']).join('\n');
+    {% endfor %}
+  }
+  function fillN(n) {
+    var grp = function (g) { return arr(g).map(function (x) { return typeof x === 'string' ? x : ['# ' + (x.heading || '')].concat(arr(x.items)).join('\n'); }).join('\n\n'); };
+    document.getElementById('n_overview').value = arr(n.overview).join('\n');
+    document.getElementById('n_tactics').value = grp(n.tactics);
+    document.getElementById('n_measures').value = grp(n.measures);
+    document.getElementById('n_challenges').value = arr(n.challenges).map(function (c) { return typeof c === 'string' ? c : (c.title || '') + '៖ ' + (c.text || ''); }).join('\n');
+    document.getElementById('n_directions').value = arr(n.directions).join('\n');
+    document.getElementById('n_requests').value = arr(n.requests).join('\n');
+    document.getElementById('n_conclusion').value = n.conclusion || '';
+  }
+  document.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var ta = document.getElementById(b.getAttribute('data-copy')), old = b.textContent;
+      var done = function () { b.textContent = '✅ បានចម្លង'; setTimeout(function () { b.textContent = old; }, 2000); };
+      if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(done, function () { legacy(); });
+      else legacy();
+      function legacy() { ta.classList.remove('d-none'); ta.select(); document.execCommand('copy'); ta.classList.add('d-none'); done(); }
+    });
+  });
+  function pasteFill(btnId, taId, fill, msg) {
+    var b = document.getElementById(btnId); if (!b) return;
+    b.addEventListener('click', function () {
+      var t = document.getElementById(taId).value;
+      try { fill(jsonOf(t)); alert(msg); } catch (e) { alert('❌ ចម្លើយមិនមែនជា JSON ត្រឹមត្រូវ — សូមចម្លងប្លុកកូដទាំងមូលរបស់ Claude ម្តងទៀត។'); }
+    });
+  }
+  pasteFill('srFillP', 'srPasteP', fillP, '✅ បានបំពេញ — សូមពិនិត្យ កែ ហើយចុច «រក្សាទុក»។');
+  pasteFill('srFillN', 'srPasteN', function (n) { fillN(n); document.getElementById('srNat').scrollIntoView({ behavior: 'smooth' }); }, '✅ បានបំពេញ — សូមពិនិត្យ កែ ហើយចុច «រក្សាទុករបាយការណ៍ជាតិ»។');
   function b64(file) { return new Promise(function (ok, bad) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1]); }; r.onerror = bad; r.readAsDataURL(file); }); }
 
   var readBtn = document.getElementById('srRead');
@@ -143,11 +199,7 @@
     }).then(function (res) {
       if (!res.ok) return fail(box, res);
       return sse(res, function (t) { box.textContent = t; box.scrollTop = box.scrollHeight; }).then(function (all) {
-        var d = jsonOf(all);
-        document.getElementById('sr_status').value = d.status || '';
-        document.getElementById('srNoCase').checked = !!d.no_case;
-        {% for pt in points %}document.getElementById('sr_{{ pt[0] }}').value = (d['{{ pt[0] }}'] || []).join('\n');
-        {% endfor %}
+        fillP(jsonOf(all));
         document.getElementById('srFileNames').value = files.map(function (f) { return f.name; }).join(', ');
         box.textContent = '✅ AI បានអានរួច — សូមពិនិត្យ និងកែប្រអប់ខាងក្រោម រួចចុច «រក្សាទុក»';
       });
@@ -162,15 +214,7 @@
     fetch('{{ url_for("sitrep_generate", rid=rep.id) }}', { method: 'POST' }).then(function (res) {
       if (!res.ok) return fail(box, res);
       return sse(res, function (t) { box.textContent = t; box.scrollTop = box.scrollHeight; }).then(function (all) {
-        var n = jsonOf(all);
-        var grp = function (g) { return (g || []).map(function (x) { return ['# ' + (x.heading || '')].concat(x.items || []).join('\n'); }).join('\n\n'); };
-        document.getElementById('n_overview').value = (n.overview || []).join('\n');
-        document.getElementById('n_tactics').value = grp(n.tactics);
-        document.getElementById('n_measures').value = grp(n.measures);
-        document.getElementById('n_challenges').value = (n.challenges || []).map(function (c) { return (c.title || '') + '៖ ' + (c.text || ''); }).join('\n');
-        document.getElementById('n_directions').value = (n.directions || []).join('\n');
-        document.getElementById('n_requests').value = (n.requests || []).join('\n');
-        document.getElementById('n_conclusion').value = n.conclusion || '';
+        fillN(jsonOf(all));
         box.textContent = '✅ AI បានសរសេររួច — សូមពិនិត្យ កែ ហើយចុច «រក្សាទុករបាយការណ៍ជាតិ»';
         document.getElementById('srNat').scrollIntoView({ behavior: 'smooth' });
       });
