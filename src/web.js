@@ -143,7 +143,8 @@ export const ROUTES = {
   import_part4_locations_route: '/part/part4/import-locations',
   sitrep_list: '/sitrep', sitrep_view: '/sitrep/<rid>', sitrep_extract: '/sitrep/<rid>/extract',
   sitrep_province_save: '/sitrep/<rid>/province', sitrep_generate: '/sitrep/<rid>/generate',
-  sitrep_national_save: '/sitrep/<rid>/national', sitrep_print: '/sitrep/<rid>/print', sitrep_delete: '/sitrep/<rid>/delete'
+  sitrep_national_save: '/sitrep/<rid>/national', sitrep_print: '/sitrep/<rid>/print', sitrep_delete: '/sitrep/<rid>/delete',
+  p2_report: '/p2/report/<kind>', p2_history: '/p2/history'
 };
 
 export function urlFor(endpoint, params = {}) {

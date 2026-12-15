@@ -4,6 +4,8 @@ import { env as nj, urlFor, matchRoute, DB, readSession, sessionCookie, hashPass
 import { buildXlsx } from './xlsx.js';
 import { parseWorkbook, IMPORT_PARTS } from './excelImport.js';
 import * as S from './sitrep.js';
+import * as R from './p2report.js';
+import { colName } from './xlsx.js';
 
 const C = L.CFG;
 const { PARTS, PART_SECTIONS } = L;
@@ -28,7 +30,8 @@ async function ensureSchema(db) {
     ['CREATE TABLE IF NOT EXISTS upload (name TEXT PRIMARY KEY, type TEXT, data BLOB NOT NULL, size INTEGER NOT NULL, created_at TEXT)'],
     // labels saved before photos could also be PDF/Word: move the old default wording to the new one
     ["UPDATE label SET label_text = 'រូបភាព / ឯកសារ' WHERE field_key = 'ui_photo_label' AND label_text = 'រូបភាព'"],
-    ["UPDATE label SET label_text = 'បញ្ចូលរូបភាព / PDF / Word' WHERE field_key = 'ui_photo_placeholder' AND label_text = 'បញ្ចូលរូបភាព'"]
+    ["UPDATE label SET label_text = 'បញ្ចូលរូបភាព / PDF / Word' WHERE field_key = 'ui_photo_placeholder' AND label_text = 'បញ្ចូលរូបភាព'"],
+    ["UPDATE setting SET setting_value = REPLACE(setting_value, 'បន្តនិតិវិធី', 'បន្តនីតិវិធី') WHERE setting_key = 'p2_action_options'"]
   ]);
   const existing = new Set((await db.all('PRAGMA table_info(record)')).map((r) => r.name));
   const missing = ['section', ...C.ALL_FIELDS, 'file_photo'].filter((c) => !existing.has(c));
@@ -410,6 +413,7 @@ async function readValues(ctx, fields) {
       values[f] = out.join(', ');
     } else values[f] = (await ctx.f(f)).trim();
   }
+  R.derivePart2(values);
   for (const cf of C.CURRENCY_FIELDS) if (cf in values) values[cf] = values[cf].replace(/,/g, '');
   return values;
 }
@@ -854,6 +858,7 @@ H.import_excel_confirm = async (ctx) => {
     const sql = `INSERT INTO record (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`;
     for (const r of info.rows) {
       const values = Object.fromEntries(fields.map((f) => [f, r.values[f] ?? '']));
+      if (pc === 'part2') R.derivePart2(values);
       await autoAddNewOptionValues(ctx, fields, values);
       stmts.push([sql, [pc, section.key, ...fields.map((f) => values[f]), '', user, now]]);
       counts[pc] = (counts[pc] || 0) + 1;
@@ -1003,11 +1008,143 @@ H.sitrep_print = async (ctx, a) => {
 
 /* ---------------- dispatch ---------------- */
 
+/* ---------------- Part 2: three report formats ---------------- */
+
+const p2dmy = (d) => `${String(d.getUTCDate()).padStart(2, '0')}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${d.getUTCFullYear()}`;
+async function p2History(ctx) { try { return JSON.parse((await ctx.setting('p2_history')) || '{}') || {}; } catch { return {}; } }
+const khDate = (s) => { const d = R.ymd(s); return d ? `ថ្ងៃទី ${L.khNum(d[2])} ខែ${R.MONTHS_KH[d[1] - 1]} ឆ្នាំ${L.khNum(d[0])}` : ''; };
+
+H.p2_report = async (ctx, a) => {
+  loginRequired(ctx);
+  const kind = ['daily', 'monthly', 'annex'].includes(a.kind) ? a.kind : 'daily';
+  const today = L.nowKH();
+  const province = ctx.arg('province');
+  let dateFrom = ctx.arg('date_from'), dateTo = ctx.arg('date_to');
+  let year = parseInt(ctx.arg('year'), 10) || today.getUTCFullYear();
+  if (kind === 'monthly') { dateFrom = `01-01-${year}`; dateTo = `31-12-${year}`; }
+  if (!dateFrom && !dateTo) {
+    dateTo = p2dmy(today);
+    dateFrom = kind === 'daily' ? p2dmy(new Date(today.getTime() - 6 * 864e5)) : `01-01-${today.getUTCFullYear()}`;
+  }
+  const records = await L.queryRows(ctx.db, 'part2', 'default', ['record_date'], '', dateFrom, dateTo, province);
+  const acts = await ctx.optionList('p2_action_options');
+  const vars = { kind, date_from: dateFrom, date_to: dateTo, year, province, n_records: records.length, period_text: `គិតចាប់ពី${khDate(dateFrom)} ដល់${khDate(dateTo)}`, year_options: L.yearOptions() };
+  let rep;
+  if (kind === 'daily') rep = R.dailyReport(records, acts);
+  else if (kind === 'monthly') rep = R.monthlyReport(records, year, await p2History(ctx), acts, S.PROVINCE_ORDER);
+  else rep = R.annexReport(records, acts);
+  if (ctx.arg('xlsx')) return xlsxResponse(buildXlsx(p2Sheets(kind, rep, vars)), `scam_online_bangkrab_${kind}_${stamp()}.xlsx`);
+  return render(ctx, 'p2_report.html', { ...vars, rep }, 'p2_report', a);
+};
+
+function p2Sheets(kind, rep, v) {
+  const sheet = (name, title, sub, head, body, foot, widths, extraMerges = [], headRows = null) => {
+    const ncol = Math.max(...head.map((r) => r.length));
+    const pad = (r) => [...r, ...Array(Math.max(0, ncol - r.length)).fill('')];
+    const rows = [[title], [sub], ...(headRows || head).map(pad), ...body.map(pad), ...foot.map(pad)];
+    const styles = { 0: 7, 1: 7 };
+    const hn = (headRows || head).length;
+    for (let i = 0; i < hn; i++) styles[2 + i] = 5;
+    for (let i = 0; i < body.length; i++) styles[2 + hn + i] = 4;
+    for (let i = 0; i < foot.length; i++) styles[2 + hn + body.length + i] = 6;
+    const last = colName(ncol - 1);
+    return { name, rows, styles, colWidths: widths, merges: [`A1:${last}1`, `A2:${last}2`, ...extraMerges] };
+  };
+  const nz = (x) => x || '';
+  if (kind === 'daily') {
+    const h1 = ['ល.រ', 'ចំណុច', 'ភូមិ', 'ឃុំ/សង្កាត់', 'ស្រុក/ក្រុង', 'រាជធានី/ខេត្ត', 'កាលបរិច្ឆេទ', 'ចំណាត់ការ', 'ទីតាំង', 'មនុស្ស', 'ស្រី', ...rep.nats.flatMap((n) => [n, ''])];
+    const h2 = [...Array(11).fill(''), ...rep.nats.flatMap(() => ['ចំនួន', 'ស្រី'])];
+    const body = rep.rows.map((x) => [x.no, x.r.suspicious_location || '', x.r.village || '', x.r.commune || '', x.r.district || '', x.r.province || '', x.r.record_date || '', x.acts.join(', '), nz(x.places), nz(x.t), nz(x.f), ...rep.nats.flatMap((n) => [nz((x.nat[n] || [])[0]), nz((x.nat[n] || [])[1])])]);
+    const foot = [['សរុប', '', '', '', '', '', '', '', rep.total.places, rep.total.t, rep.total.f, ...rep.nats.flatMap((n) => [nz(rep.total.nat[n][0]), nz(rep.total.nat[n][1])])]];
+    const merges = [];
+    for (let c = 0; c < 11; c++) merges.push(`${colName(c)}3:${colName(c)}4`);
+    rep.nats.forEach((_, i) => merges.push(`${colName(11 + 2 * i)}3:${colName(12 + 2 * i)}3`));
+    const s1 = sheet('បង្ក្រាប', 'លទ្ធផលបង្ក្រាប ONLINE SCAMS', v.period_text, [h1, h2], body, foot, [5, 24, 14, 14, 14, 14, 12, 16, 7, 8, 6, ...rep.nats.flatMap(() => [8, 6])], merges);
+    const ch = ['ចំណាត់ការ', 'មនុស្ស', 'ស្រី', ...rep.nats.flatMap((n) => [n, 'ស្រី'])];
+    const cb = rep.acts.map((a) => { const c = rep.cross[a]; return [a, nz(c.t), nz(c.f), ...rep.nats.flatMap((n) => [nz(c.nat[n][0]), nz(c.nat[n][1])])]; });
+    const cf = [['សរុប', rep.total.t, rep.total.f, ...rep.nats.flatMap((n) => [nz(rep.total.nat[n][0]), nz(rep.total.nat[n][1])])]];
+    const s2 = sheet('ចំណាត់ការ', 'ចំណាត់ការ តាមសញ្ជាតិ', v.period_text, [ch], cb, cf, [30, 9, 7, ...rep.nats.flatMap(() => [8, 6])]);
+    return [s1, s2];
+  }
+  if (kind === 'monthly') {
+    const head = ['ឆ្នាំ', 'ខែ', 'ទីតាំង', 'មនុស្ស', ...rep.nats];
+    const line = (p, c, natOf) => [p.manual ? p.year : p.year, p.manual ? 'ពេញឆ្នាំ' : p.label, nz(c.places), nz(c.t), ...rep.nats.map((n) => nz(natOf(n)))];
+    const body = rep.periods.map((p) => line(p, rep.by[p.key], (n) => rep.by[p.key].nat[n]));
+    const sum = (f) => rep.periods.reduce((s, p) => s + (f(rep.by[p.key]) || 0), 0);
+    const foot = [['', 'សរុបរួម', sum((c) => c.places), sum((c) => c.t), ...rep.nats.map((n) => sum((c) => c.nat[n]))]];
+    const w = [8, 12, 8, 9, ...rep.nats.map(() => 9)];
+    const sheets = [sheet('សរុបតាមខែ', `លទ្ធផលបង្ក្រាប Online Scams ឆ្នាំ${v.year}`, 'ឆ្នាំមុនៗ ពីលេខសរុបបញ្ចូលដោយដៃ', [head], body, foot, w)];
+    for (const act of rep.acts) {
+      const ab = rep.periods.map((p) => { const c = (rep.by[p.key].act[act]) || { t: 0, nat: {} }; return [p.year, p.manual ? 'ពេញឆ្នាំ' : p.label, '', nz(c.t), ...rep.nats.map((n) => nz(c.nat[n]))]; });
+      const af = [['', `សរុប ${act}`, '', sum((c) => (c.act[act] || {}).t), ...rep.nats.map((n) => sum((c) => ((c.act[act] || {}).nat || {})[n]))]];
+      sheets.push(sheet(act.slice(0, 28), `${act} — ឆ្នាំ${v.year}`, '', [['ឆ្នាំ', 'ខែ', '', 'មនុស្ស', ...rep.nats]], ab, af, w));
+    }
+    const ph = ['ល.រ', 'រាជធានី/ខេត្ត', 'សរុបទីតាំង', ...rep.provPeriods.map((p) => (p.manual ? `ឆ្នាំ${p.year}` : `${p.label} ${v.year}`))];
+    const pb = rep.provRows.map((r, i) => [i + 1, r.name, r.total, ...r.vals.map(nz)]);
+    const pf = [['', 'សរុបរួម', rep.provRows.reduce((s, r) => s + r.total, 0), ...rep.provPeriods.map((_, i) => rep.provRows.reduce((s, r) => s + r.vals[i], 0))]];
+    sheets.push(sheet('ចំនួនទីតាំងសរុប', 'រាជធានី ខេត្ត ដែលបានបង្ក្រាប Online Scams', `ឆ្នាំ${v.year}`, [ph], pb, pf, [6, 22, 11, ...rep.provPeriods.map(() => 11)]));
+    return sheets;
+  }
+  // annex
+  const tHead = (withNo) => [...(withNo ? ['ល.រ'] : []), 'សញ្ជាតិ', 'ឃាត់ខ្លួនសរុប', ...rep.acts];
+  const tb = (t, withNo) => t.rows.map((r, i) => [...(withNo ? [i + 1] : []), r.nat, r.total, ...r.vals.map(nz)]);
+  const tf = (t, withNo) => [[...(withNo ? [''] : []), 'សរុបរួម', t.total, ...t.sums], [...(withNo ? [''] : []), 'សរុបសញ្ជាតិ', t.natCount, ...t.counts]];
+  const s1 = sheet('សរុប', 'ជនបរទេសដែលពាក់ព័ន្ធបទល្មើស (Online Scams)', v.period_text, [tHead(true)], tb(rep.total, true), tf(rep.total, true), [6, 18, 12, ...rep.acts.map(() => 12)]);
+  // ចំណាត់ការ: months side by side, like the template
+  const per = rep.acts.length + 2; // total + actions + places
+  const natRows = rep.nats;
+  const h1 = ['ល.រ', 'សញ្ជាតិ'], h2 = ['', ''], merges = ['A3:A4', 'B3:B4'];
+  rep.months.forEach((m, i) => {
+    const c0 = 2 + i * per;
+    h1.push('ឃាត់ខ្លួន', m.label, ...Array(rep.acts.length - 1).fill(''), 'ទីតាំង');
+    h2.push('សរុប', ...rep.acts, m.places);
+    merges.push(`${colName(c0 + 1)}3:${colName(c0 + rep.acts.length)}3`);
+  });
+  const body = natRows.map((n, ri) => {
+    const row = [ri + 1, n];
+    for (const m of rep.months) { const r = m.table.rows.find((x) => x.nat === n); row.push(r ? nz(r.total) : '', ...rep.acts.map((_, k) => (r ? nz(r.vals[k]) : '')), ''); }
+    return row;
+  });
+  const foot = [['', 'សរុបរួម', ...rep.months.flatMap((m) => [m.table.total, ...m.table.sums, ''])], ['', 'សរុបសញ្ជាតិ', ...rep.months.flatMap((m) => [m.table.natCount, ...m.table.counts, ''])]];
+  const s2 = sheet('ចំណាត់ការ', 'ជនបរទេសដែលពាក់ព័ន្ធបទល្មើស (Online Scams)', v.period_text, [h1, h2], body, foot, [6, 18, ...rep.months.flatMap(() => [9, ...rep.acts.map(() => 9), 8])], merges);
+  return [s1, s2];
+}
+
+H.p2_history = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin');
+  const hist = await p2History(ctx);
+  const acts = await ctx.optionList('p2_action_options');
+  if (ctx.request.method === 'POST') {
+    const form = await ctx.form();
+    const y = String(parseInt(form.get('year'), 10) || '');
+    if (!/^\d{4}$/.test(y)) throw new HttpErr(400, 'year');
+    const h = { places: parseInt(form.get('places'), 10) || 0, nat: {}, prov: {} };
+    for (const [k, val] of form.entries()) {
+      const n = parseInt(String(val).replace(/[^\d]/g, ''), 10) || 0;
+      if (!n) continue;
+      let m;
+      if ((m = /^n__(.+)__(.+)$/.exec(k))) (h.nat[m[1]] || (h.nat[m[1]] = {}))[m[2]] = n;
+      else if ((m = /^p__(.+)$/.exec(k))) h.prov[m[1]] = n;
+    }
+    const extra = String(form.get('new_nat') || '').trim();
+    if (extra && !h.nat[extra]) h.nat[extra] = {};
+    if (h.places || Object.keys(h.nat).length || Object.keys(h.prov).length) hist[y] = h; else delete hist[y];
+    await ctx.set('p2_history', JSON.stringify(hist));
+    ctx.flash(`✅ បានរក្សាទុកលេខសរុបឆ្នាំ ${y}។`, 'success');
+    throw new Redirect(urlFor('p2_history') + `?year=${y}`);
+  }
+  const year = String(parseInt(ctx.arg('year'), 10) || L.nowKH().getUTCFullYear() - 1);
+  const h = hist[year] || { places: '', nat: {}, prov: {} };
+  const natNames = [...new Set([...Object.keys(h.nat || {}), ...(await ctx.optionList('nationality_options')), ...(await ctx.optionList('ethnicity_options'))])];
+  const histActs = [...new Set([...acts, ...Object.values(h.nat || {}).flatMap((x) => Object.keys(x))])];
+  return render(ctx, 'p2_history.html', { year, h, nat_names: natNames, acts: histActs, provinces: S.PROVINCE_ORDER, years: Object.keys(hist).sort() }, 'p2_history');
+};
+
 const METHODS = {
   login: ['GET', 'POST'], add_data: ['GET', 'POST'], edit_data: ['GET', 'POST'], import_excel: ['GET', 'POST'], label_settings: ['GET', 'POST'],
   delete_data: ['POST'], upload_logo: ['POST'], remove_logo: ['POST'], save_option_list: ['POST'], user_add: ['POST'], user_edit: ['POST'],
   user_reset_password: ['POST'], user_delete: ['POST'], import_excel_confirm: ['POST'], import_part4_locations_route: ['POST'],
-  sitrep_list: ['GET', 'POST'], sitrep_extract: ['POST'], sitrep_province_save: ['POST'], sitrep_generate: ['POST'],
+  sitrep_list: ['GET', 'POST'], p2_history: ['GET', 'POST'], sitrep_extract: ['POST'], sitrep_province_save: ['POST'], sitrep_generate: ['POST'],
   sitrep_national_save: ['POST'], sitrep_delete: ['POST']
 };
 

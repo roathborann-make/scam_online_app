@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}លេខសរុបឆ្នាំចាស់ — {{ labels.part2_name }} - Scam Online{% endblock %}
+{% block content %}
+<style>
+.p2t { border-collapse:separate; border-spacing:0; font-size:.85rem; background:#fff; }
+.p2t th, .p2t td { border-right:1px solid #D5DCE5; border-bottom:1px solid #D5DCE5; padding:3px 6px; text-align:center; }
+.p2t thead th { background:#0B2E4F; color:#fff; font-weight:600; position:sticky; top:0; z-index:1; }
+.p2t input { width:80px; text-align:right; padding:2px 6px; border:1px solid #C3CDD8; border-radius:5px; }
+.p2wrap { overflow:auto; max-height:70vh; border:1px solid #D5DCE5; border-radius:8px; }
+</style>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <h5 class="mb-0 fw-bold" style="color:#0B2E4F;">✎ លេខសរុបឆ្នាំចាស់ — {{ labels.part2_name }}</h5>
+    <div class="d-flex gap-2 align-items-center">
+        <form method="GET" class="d-flex gap-1 align-items-center"><label class="small">ឆ្នាំ</label>
+            <input type="number" name="year" value="{{ year }}" class="form-control form-control-sm" style="width:100px;" min="2000" max="2100">
+            <button class="btn btn-sm btn-outline-primary">បើក</button></form>
+        <a href="{{ url_for('p2_report', kind='monthly') }}" class="btn btn-sm btn-outline-secondary">⬅ របាយការណ៍ ②</a>
+    </div>
+</div>
+<div class="alert alert-warning py-2 small">លេខទាំងនេះប្រើតែក្នុងរបាយការណ៍ ② (ជួរឆ្នាំមុនៗ និងតារាងទីតាំងតាមខេត្ត)។ មិនប៉ះពាល់កំណត់ត្រាប្រចាំថ្ងៃទេ។{% if years | length %} ឆ្នាំដែលមានលេខរួច៖ {% for y in years %}<a href="?year={{ y }}">{{ y }}</a>{{ ', ' if not loop.last }}{% endfor %}{% endif %}</div>
+<form method="POST">
+<input type="hidden" name="year" value="{{ year }}">
+<div class="d-flex flex-wrap gap-3 mb-2">
+    <label class="card p-2 small">ចំនួនទីតាំងសរុប ឆ្នាំ{{ year }}<input type="text" inputmode="numeric" name="places" value="{{ h.places or '' }}" class="form-control form-control-sm fw-bold" style="width:120px;"></label>
+</div>
+<div class="row g-3">
+<div class="col-lg-8">
+<h6 class="fw-bold">ចំនួនមនុស្ស តាមសញ្ជាតិ × ចំណាត់ការ</h6>
+<div class="p2wrap"><table class="p2t" style="width:100%;">
+<thead><tr><th style="text-align:left;">សញ្ជាតិ</th>{% for a in acts %}<th>{{ a }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for n in nat_names %}{% set row = h.nat[n] if h.nat else none %}
+<tr><th style="text-align:left;font-weight:500;">{{ n }}</th>{% for a in acts %}<td><input type="text" inputmode="numeric" name="n__{{ n }}__{{ a }}" aria-label="{{ n }} {{ a }}" value="{{ row[a] if row and row[a] else '' }}"></td>{% endfor %}</tr>
+{% endfor %}
+</tbody></table></div>
+<div class="d-flex gap-2 mt-2 align-items-center"><input type="text" name="new_nat" class="form-control form-control-sm" style="max-width:220px;" placeholder="បន្ថែមសញ្ជាតិផ្សេង…"><span class="small text-muted">(រក្សាទុក ហើយសញ្ជាតិនឹងបង្ហាញក្នុងតារាង)</span></div>
+</div>
+<div class="col-lg-4">
+<h6 class="fw-bold">ចំនួនទីតាំង តាមខេត្ត</h6>
+<div class="p2wrap"><table class="p2t" style="width:100%;">
+<thead><tr><th style="text-align:left;">រាជធានី/ខេត្ត</th><th>ទីតាំង</th></tr></thead>
+<tbody>{% for p in provinces %}<tr><th style="text-align:left;font-weight:500;">{{ p }}</th><td><input type="text" inputmode="numeric" name="p__{{ p }}" aria-label="{{ p }}" value="{{ h.prov[p] if h.prov and h.prov[p] else '' }}"></td></tr>{% endfor %}</tbody>
+</table></div>
+</div>
+</div>
+<button type="submit" class="btn px-5 mt-3" style="background:#7A2333;color:#fff;">💾 រក្សាទុក ឆ្នាំ{{ year }}</button>
+</form>
+{% endblock %}

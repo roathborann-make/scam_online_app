@@ -19,6 +19,7 @@
         <a href="{{ url_for('sitrep_list') }}" class="btn btn-sm btn-success fw-bold">📝 របាយការណ៍សង្ខេបសភាពការណ៍ (AI)</a>
         {% endif %}
         {% endif %}
+        {% if part.code == 'part2' %}<a href="{{ url_for('p2_report', kind='daily') }}" class="btn btn-sm fw-bold" style="background:#F2B01E;color:#0B2E4F;">📊 របាយការណ៍ ៣ ទម្រង់</a>{% endif %}
         <button onclick="syncPrintText(); window.print();" class="btn btn-sm btn-outline-dark">🖨 Print Preview</button>
         <a href="{{ url_for('export_summary_excel', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to) }}" class="btn btn-sm btn-outline-secondary" onclick="return appendPrintTextToLink(this)">⬇ Export Excel</a>
         <a href="{{ url_for('export_summary_pdf', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to) }}" class="btn btn-sm btn-outline-danger" onclick="return appendPrintTextToLink(this)">📄 Export PDF</a>

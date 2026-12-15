@@ -95,6 +95,7 @@
           "nationality",
           "ethnicity",
           "p2_action",
+          "p2_detail",
           "evidence",
           "misc_note",
           "remark"
@@ -116,7 +117,8 @@
             "fields": [
               "people_count",
               "nationality",
-              "ethnicity"
+              "ethnicity",
+              "p2_detail"
             ]
           },
           {
@@ -328,7 +330,8 @@
     "no_court_count",
     "suppressed_count",
     "investigating_count",
-    "p2_action"
+    "p2_action",
+    "p2_detail"
   ],
   "PROVINCES": [
     "រាជធានីភ្នំពេញ",
@@ -371,7 +374,7 @@
     "វិច្ឆិកា",
     "ធ្នូ"
   ],
-  "UI_STRUCTURE_VERSION": "v16",
+  "UI_STRUCTURE_VERSION": "v17",
   "FIELD_LABELS": {
     "case_no": "លេខសំណុំរឿង",
     "record_date": "កាលបរិច្ឆេទ",
@@ -442,7 +445,8 @@
     "voluntary_count": "ចំនួន",
     "court_count": "បញ្ជូនទៅតុលាការ",
     "no_court_count": "អប់រំ/ធ្វើកិច្ចសន្យា",
-    "p2_action": "ប្រភេទ (មនុស្ស)"
+    "p2_action": "ប្រភេទ (មនុស្ស)",
+    "p2_detail": "ជនជាតិ · ចំណាត់ការ"
   },
   "DEFAULT_LABELS": {
     "part1_name": "ត្រួតពិនិត្យរដ្ឋបាល",
@@ -636,7 +640,8 @@
     "ui_recent_by": "ដោយ",
     "field_p2_action": "ប្រភេទ (មនុស្ស)",
     "part2_action_name": "ចំណាត់ការ",
-    "part2_field_occurrence_no": "កន្លែង"
+    "part2_field_occurrence_no": "កន្លែង",
+    "field_p2_detail": "ជនជាតិ · ចំណាត់ការ"
   },
   "TOTAL_HIGHLIGHT_FIELDS": {
     "part1": [
@@ -820,7 +825,7 @@
       "ស្រី"
     ],
     "p2_action_options": [
-      "បន្តនិតិវិធី",
+      "បន្តនីតិវិធី",
       "អន្តោប្រវេសន៍",
       "តុលាការ",
       "អប់រំ",
@@ -1009,7 +1014,8 @@
       "remark"
     ],
     "part2": [
-      "remark"
+      "remark",
+      "p2_detail"
     ],
     "part3": [
       "remark"
