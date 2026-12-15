@@ -38,12 +38,14 @@
 <div class="card p-3 mb-3" style="border-top:4px solid #145DA0;">
     <h5 class="fw-bold" style="color:#145DA0;">{{ cur }}</h5>
     <div class="p-2 mb-3 rounded" style="background:#F3F7FC;">
+        {% if ai_ready %}
         <label class="form-label fw-bold mb-1">🤖 ភ្ជាប់របាយការណ៍ខេត្ត (PDF ឬរូបថត — អាចជ្រើសច្រើន) ហើយឲ្យ AI អាន</label>
         <div class="d-flex gap-2 flex-wrap">
             <input type="file" id="srFiles" class="form-control" style="max-width:420px;" accept="application/pdf,image/jpeg,image/png,image/webp" multiple>
             {% if ai_ready %}<button type="button" id="srRead" class="btn btn-primary">🤖 AI អានរបាយការណ៍</button>{% endif %}
         </div>
         <div class="small text-muted mt-1">AI បំពេញប្រអប់ខាងក្រោមដោយស្វ័យប្រវត្តិ (~៣០–៩០ វិនាទី)។ សូមពិនិត្យ និងកែ មុនចុច «រក្សាទុក»។{% if cur_data.file_names %} · ឯកសារលើកមុន៖ {{ cur_data.file_names }}{% endif %}</div>
+        {% endif %}
         <div id="srLive" class="sr-live mt-2"></div>
         <div class="sr-chat mt-2">
             <b>💬 ឥតគិតថ្លៃ — ប្រើឆាត Claude</b>
@@ -51,7 +53,7 @@
             ② <a href="https://claude.ai/new" target="_blank" rel="noopener">បើកឆាតថ្មី</a> → បិទភ្ជាប់ Prompt + ភ្ជាប់ PDF/រូបថតខេត្ត → ផ្ញើ
             ③ ចម្លងចម្លើយ (JSON) មកបិទភ្ជាប់ខាងក្រោម</div>
             <textarea id="srPromptP" class="d-none">{{ chat_province }}</textarea>
-            <textarea id="srPasteP" rows="3" class="form-control form-control-sm mt-1" placeholder="បិទភ្ជាប់ចម្លើយរបស់ Claude នៅទីនេះ…"></textarea>
+            <textarea id="srPasteP" rows="3" class="form-control form-control-sm mt-1" placeholder="③ បិទភ្ជាប់ «ចម្លើយ» ដែល Claude ឆ្លើយ (ចាប់ផ្តើមដោយ { ) — មិនមែន Prompt ទេ"></textarea>
             <button type="button" id="srFillP" class="btn btn-sm btn-success mt-1">⬇ បំពេញប្រអប់ពីចម្លើយ</button>
         </div>
     </div>
@@ -97,7 +99,7 @@
         ② <a href="https://claude.ai/new" target="_blank" rel="noopener">បើកឆាតថ្មី</a> → បិទភ្ជាប់ → ផ្ញើ
         ③ ចម្លងចម្លើយ (JSON) មកបិទភ្ជាប់ខាងក្រោម</div>
         <textarea id="srPromptN" class="d-none">{{ chat_national }}</textarea>
-        <textarea id="srPasteN" rows="3" class="form-control form-control-sm mt-1" placeholder="បិទភ្ជាប់ចម្លើយរបស់ Claude នៅទីនេះ…"></textarea>
+        <textarea id="srPasteN" rows="3" class="form-control form-control-sm mt-1" placeholder="③ បិទភ្ជាប់ «ចម្លើយ» ដែល Claude ឆ្លើយ (ចាប់ផ្តើមដោយ { ) — មិនមែន Prompt ទេ"></textarea>
         <button type="button" id="srFillN" class="btn btn-sm btn-success mt-1">⬇ បំពេញប្រអប់ពីចម្លើយ</button>
         {% else %}<div class="small text-muted">សូមបញ្ចូលរបាយការណ៍ខេត្តយ៉ាងហោចណាស់ ១ ជាមុនសិន។</div>{% endif %}
     </div>
@@ -172,6 +174,7 @@
     var b = document.getElementById(btnId); if (!b) return;
     b.addEventListener('click', function () {
       var t = document.getElementById(taId).value;
+      if (t.indexOf('ឆ្លើយតែ JSON') >= 0 || t.indexOf('អ្នកជាមន្ត្រី') >= 0) { alert('⚠️ នេះជា Prompt (សារសួរ) មិនមែនចម្លើយរបស់ Claude ទេ។\n\nសូមបិទភ្ជាប់ Prompt នេះក្នុងឆាត Claude (claude.ai) ជាមួយ PDF ខេត្ត → ផ្ញើ → រួចចម្លងចម្លើយ JSON ដែល Claude ឆ្លើយ មកបិទភ្ជាប់នៅទីនេះ។'); return; }
       try { fill(jsonOf(t)); alert(msg); } catch (e) { alert('❌ ចម្លើយមិនមែនជា JSON ត្រឹមត្រូវ — សូមចម្លងប្លុកកូដទាំងមូលរបស់ Claude ម្តងទៀត។'); }
     });
   }
