@@ -66,7 +66,7 @@
                     {% set ns = namespace(any=false) %}
                     {% for f in fields if f not in ('record_date', 'province') and r['values'][f] %}
                     {% set ns.any = true %}
-                    <span class="tag-chip">{{ labels['field_' + f] }}: <b>{% if f in CURRENCY_FIELDS and r['values'][f]|string|int(-1) >= 0 %}{{ r['values'][f] | khr }}{% elif f in ETHNICITY_GENDER_FIELDS %}{{ r['values'][f] | gender_display }}{% else %}{{ r['values'][f] }}{% endif %}</b></span>
+                    <span class="tag-chip">{{ (labels[pc + '_field_' + f] or labels['field_' + f]) }}: <b>{% if f in CURRENCY_FIELDS and r['values'][f]|string|int(-1) >= 0 %}{{ r['values'][f] | khr }}{% elif f in ETHNICITY_GENDER_FIELDS %}{{ r['values'][f] | gender_display }}{% else %}{{ r['values'][f] }}{% endif %}</b></span>
                     {% endfor %}
                     {% if not ns.any %}<span class="cell-none">ពុំមាន (គ្មានទិន្នន័យ)</span>{% endif %}
                 </td>

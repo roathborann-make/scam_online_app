@@ -63,7 +63,7 @@
                     {% for f in fields %}
                     <li class="list-group-item d-flex align-items-center gap-2" data-field="{{ f }}">
                         <input type="checkbox" class="form-check-input column-toggle" data-field="{{ f }}" checked>
-                        <span class="flex-grow-1">{{ labels['field_' + f] }}</span>
+                        <span class="flex-grow-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</span>
                         <button type="button" class="btn btn-sm btn-outline-secondary col-move-up">↑</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary col-move-down">↓</button>
                     </li>
@@ -110,14 +110,14 @@
             </tr>
             <tr class="stick-1 field-head" data-sticky-top="46" style="height:46px;">
                 {% for f in fields %}
-                <th data-field="{{ f }}" class="text-center">{{ labels['field_' + f] }}</th>
+                <th data-field="{{ f }}" class="text-center">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</th>
                 {% endfor %}
             </tr>
             {% else %}
             <tr class="stick-0" data-sticky-top="0" style="height:46px;">
                 <th data-resize="no" class="text-center" style="background:var(--navy-deep); color:#fff;">{{ labels.ui_col_no }}</th>
                 {% for f in fields %}
-                <th data-field="{{ f }}" class="text-center" style="background:{{ part.color }}; color:#fff;">{{ labels['field_' + f] }}</th>
+                <th data-field="{{ f }}" class="text-center" style="background:{{ part.color }}; color:#fff;">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</th>
                 {% endfor %}
                 <th class="text-center no-print" style="background:var(--navy-deep); color:#fff;">{{ labels.ui_col_action }}</th>
             </tr>

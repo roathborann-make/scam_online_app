@@ -87,7 +87,7 @@
 
   <div class="pd-grid">
     <div class="pd-box">
-      <h3>{{ labels['field_' + cfg.bar] }} {{ labels.ui_m_by_province_title }}<a href="{{ url_for('report_data', part_code=pc, section_key=sk) }}">{{ labels.ui_m_see_all }} ›</a></h3>
+      <h3>{{ (labels[part.code + '_field_' + cfg.bar] or labels['field_' + cfg.bar]) }} {{ labels.ui_m_by_province_title }}<a href="{{ url_for('report_data', part_code=pc, section_key=sk) }}">{{ labels.ui_m_see_all }} ›</a></h3>
       {% for prov, v in by_province[:10] %}
       <a class="pd-bar" href="{{ url_for('report_detail', part_code=pc, section_key=sk, province=prov) }}" title="{{ prov }}: {{ v | khr if cfg.bar in CURRENCY_FIELDS else v }}">
         <span class="n">{{ prov }}</span>
@@ -115,7 +115,7 @@
     </div>
 
     <div class="pd-box">
-      <h3>{{ labels['field_' + cfg.month] }} {{ labels.ui_m_by_month }}</h3>
+      <h3>{{ (labels[part.code + '_field_' + cfg.month] or labels['field_' + cfg.month]) }} {{ labels.ui_m_by_month }}</h3>
       {% if month_bars %}
       <div class="pd-cols">
         {% for b in month_bars %}

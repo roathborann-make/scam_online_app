@@ -56,7 +56,7 @@
       {% if flat %}
       {% for h in (flat|selectattr('field', 'in', CURRENCY_FIELDS)|list) + (flat|rejectattr('field', 'in', CURRENCY_FIELDS)|list) %}
       <div class="st{{ ' wide' if h.field in CURRENCY_FIELDS }}"><b>{{ h.total | khr if h.field in CURRENCY_FIELDS else h.total }}</b>
-        <small>{% if h.group_key %}{{ (labels[code + '_' + h.group_key + '_name'] | short_group_label)[1:-1] }} · {% endif %}{{ h.unit_label or labels['field_' + h.field] }}</small></div>
+        <small>{% if h.group_key %}{{ (labels[code + '_' + h.group_key + '_name'] | short_group_label)[1:-1] }} · {% endif %}{{ h.unit_label or (labels[code + '_field_' + h.field] or labels['field_' + h.field]) }}</small></div>
       {% endfor %}
       {% else %}
       <div class="st wide"><b>{{ counts[code] }}</b><small>{{ labels.ui_records_count }}</small></div>
@@ -146,7 +146,7 @@
                         <div class="text-muted text-truncate" style="font-size:0.64rem;">{{ labels[code + '_' + h.group_key + '_name'] }}</div>
                         {% endif %}
                         <div class="mono-font fw-bold" style="font-size:{{ '1.9rem' if n_cols <= 2 else '1.3rem' }}; color:{{ part.color }}; line-height:1.1;">{{ h.total | khr if h.field in CURRENCY_FIELDS else h.total }}</div>
-                        <div class="text-muted text-truncate" style="font-size:{{ '0.72rem' if n_cols <= 2 else '0.64rem' }};">({{ h.unit_label or labels['field_' + h.field] }})</div>
+                        <div class="text-muted text-truncate" style="font-size:{{ '0.72rem' if n_cols <= 2 else '0.64rem' }};">({{ h.unit_label or (labels[code + '_field_' + h.field] or labels['field_' + h.field]) }})</div>
                         {% endfor %}
                     </div>
                     {% endfor %}
@@ -218,7 +218,7 @@ function changeYear(year) {
                         {% for col in r.breakdown %}
                         <div style="font-size:0.64rem;" class="text-muted">
                             {% for b in col %}
-                            {% if b.group_key %}[{{ labels[code + '_' + b.group_key + '_name'] }}] {% endif %}<span class="fw-semibold" style="color:{{ part.color }};">{{ b.value | khr if b.field in CURRENCY_FIELDS else b.value }}</span> ({{ b.unit_label or labels['field_' + b.field] }}){% if not loop.last %} /{% endif %}
+                            {% if b.group_key %}[{{ labels[code + '_' + b.group_key + '_name'] }}] {% endif %}<span class="fw-semibold" style="color:{{ part.color }};">{{ b.value | khr if b.field in CURRENCY_FIELDS else b.value }}</span> ({{ b.unit_label or (labels[code + '_field_' + b.field] or labels['field_' + b.field]) }}){% if not loop.last %} /{% endif %}
                             {% endfor %}
                         </div>
                         {% endfor %}

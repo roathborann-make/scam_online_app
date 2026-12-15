@@ -11,6 +11,14 @@ export const HIDDEN_TABLE_FIELDS = Object.fromEntries(Object.entries(C.HIDDEN_TA
 export const PARTS = C.PARTS;
 export const PART_SECTIONS = C.PART_SECTIONS;
 
+export const CHECKBOX_FIELDS = new Set(C.CHECKBOX_FIELDS || []);
+// part-specific field name (e.g. part2_field_occurrence_no) wins over the shared field_ label
+export const fieldLabel = (labels, code, f) => labels[`${code}_field_${f}`] ?? labels[`field_${f}`] ?? f;
+export function countChoices(list) {
+  const m = new Map();
+  for (const v of list) for (const x of String(v).split(',').map((s) => s.trim()).filter(Boolean)) m.set(x, (m.get(x) || 0) + 1);
+  return [...m].map(([k, n]) => `${k} ${n}`).join(', ');
+}
 export const isEth = (f) => Object.prototype.hasOwnProperty.call(ETHNICITY_GENDER_FIELDS, f);
 
 export function tableFields(partCode, fields) {
@@ -383,7 +391,7 @@ export async function buildSummary(db, labels, partCode, sectionKey, fields, q, 
     const e = byProv.get(p);
     const row = { province: e.province, record_count: e.record_count, incidents: e.incidents || [] };
     for (const f of numericFields) row[`sum_${f}`] = e.sums[f];
-    for (const f of textFields) row[`text_${f}`] = e.texts[f].join(', ');
+    for (const f of textFields) row[`text_${f}`] = CHECKBOX_FIELDS.has(f) ? countChoices(e.texts[f]) : e.texts[f].join(', ');
     rows.push(row);
     for (const t of trioDefs) {
       const ps = e.sums[t.people] ?? 0;

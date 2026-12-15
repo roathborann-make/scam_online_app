@@ -10,20 +10,20 @@
         <span class="stat-chip solid" style="--c:var(--navy);">សរុបទីតាំង <b style="color:var(--amber);">{{ part4_summary.voluntary_total + part4_summary.suppressed_total }}</b></span>
         {% endif %}
         {% for h in highlight_totals if h.field in CURRENCY_FIELDS %}
-        <span class="stat-chip solid" style="--c:{{ part.color }};">{{ h.unit_label or labels['field_' + h.field] }} <b>{{ h.total | khr }}</b></span>
+        <span class="stat-chip solid" style="--c:{{ part.color }};">{{ h.unit_label or (labels[part.code + '_field_' + h.field] or labels['field_' + h.field]) }} <b>{{ h.total | khr }}</b></span>
         {% endfor %}
         {% set ns = namespace(prev='__start__') %}
         {% for h in highlight_totals if h.field not in CURRENCY_FIELDS %}
         {% if h.group_key and ns.prev != '__start__' and h.group_key != ns.prev %}<span class="stat-sep"></span>{% endif %}
         {% set ns.prev = h.group_key %}
-        <span class="stat-chip" style="--c:{{ part.color }};">{% if h.group_key %}{{ (labels[part.code + '_' + h.group_key + '_name'] | short_group_label)[1:-1] }}: {% endif %}{{ h.unit_label or labels['field_' + h.field] }} <b>{{ h.total }}</b></span>
+        <span class="stat-chip" style="--c:{{ part.color }};">{% if h.group_key %}{{ (labels[part.code + '_' + h.group_key + '_name'] | short_group_label)[1:-1] }}: {% endif %}{{ h.unit_label or (labels[part.code + '_field_' + h.field] or labels['field_' + h.field]) }} <b>{{ h.total }}</b></span>
         {% endfor %}
         {% if date_from or date_to %}
         <span class="text-muted small" style="white-space:nowrap;">({{ date_from if date_from else '…' }} → {{ date_to if date_to else '…' }})</span>
         {% endif %}
         {% for cf, totals in category_breakdown.items() %}
         {% set gkey = category_breakdown_group_keys.get(cf) %}
-        {% set cf_label = (labels['field_' + cf] + (labels[gkey] | short_group_label)) if gkey else labels['field_' + cf] %}
+        {% set cf_label = ((labels[part.code + '_field_' + cf] or labels['field_' + cf]) + (labels[gkey] | short_group_label)) if gkey else (labels[part.code + '_field_' + cf] or labels['field_' + cf]) %}
         <a href="#" data-bs-toggle="collapse" data-bs-target="#cat_breakdown_{{ cf }}" class="text-decoration-none flex-shrink-0" style="white-space:nowrap;">
             {% set grand_m = totals.values()|map(attribute='total')|sum %}
             {% set grand_f = totals.values()|map(attribute='f_total')|sum %}
@@ -37,7 +37,7 @@
     </div>
     {% for cf, totals in category_breakdown.items() %}
     {% set gkey = category_breakdown_group_keys.get(cf) %}
-    {% set cf_label = (labels['field_' + cf] + (labels[gkey] | short_group_label)) if gkey else labels['field_' + cf] %}
+    {% set cf_label = ((labels[part.code + '_field_' + cf] or labels['field_' + cf]) + (labels[gkey] | short_group_label)) if gkey else (labels[part.code + '_field_' + cf] or labels['field_' + cf]) %}
     <div class="collapse mt-2" id="cat_breakdown_{{ cf }}">
         <div class="border-top pt-2 small">
             <span class="text-muted">{{ cf_label }}:</span>

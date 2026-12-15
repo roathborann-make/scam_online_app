@@ -125,7 +125,7 @@ function changeYear(year) {
                     {% for f in summary_fields %}
                     <li class="list-group-item d-flex align-items-center gap-2" data-field="{{ f }}">
                         <input type="checkbox" class="form-check-input column-toggle" data-field="{{ f }}" checked>
-                        <span class="flex-grow-1">{{ labels['field_' + f] }}</span>
+                        <span class="flex-grow-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</span>
                         <button type="button" class="btn btn-sm btn-outline-secondary col-move-up">↑</button>
                         <button type="button" class="btn btn-sm btn-outline-secondary col-move-down">↓</button>
                     </li>
@@ -250,7 +250,7 @@ function changeYear(year) {
             </tr>
             <tr class="stick-2 field-head" data-sticky-top="92" style="height:46px;">
                 {% for f in summary_fields %}
-                <th data-field="{{ f }}" class="text-center">{{ labels['field_' + f] }}{% if f == PART2_INCIDENT_FIELDS[0] and 'village' not in summary_fields %} · {{ labels.field_village }} · {{ labels.field_commune }} · {{ labels.field_district }}{% endif %}</th>
+                <th data-field="{{ f }}" class="text-center">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}{% if f == PART2_INCIDENT_FIELDS[0] and 'village' not in summary_fields %} · {{ labels.field_village }} · {{ labels.field_commune }} · {{ labels.field_district }}{% endif %}</th>
                 {% endfor %}
             </tr>
             {% elif header_plan %}
@@ -272,7 +272,7 @@ function changeYear(year) {
             </tr>
             <tr class="stick-1 field-head" data-sticky-top="46" style="height:46px;">
                 {% for f in summary_fields %}
-                <th data-field="{{ f }}" class="text-center">{{ labels['field_' + f] }}{% if f == PART2_INCIDENT_FIELDS[0] and 'village' not in summary_fields %} · {{ labels.field_village }} · {{ labels.field_commune }} · {{ labels.field_district }}{% endif %}</th>
+                <th data-field="{{ f }}" class="text-center">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}{% if f == PART2_INCIDENT_FIELDS[0] and 'village' not in summary_fields %} · {{ labels.field_village }} · {{ labels.field_commune }} · {{ labels.field_district }}{% endif %}</th>
                 {% endfor %}
             </tr>
             {% else %}
@@ -281,7 +281,7 @@ function changeYear(year) {
                 {% if part.code == 'part4' %}<th class="text-center" style="background:var(--navy-deep); color:#fff;">{{ labels.field_report_period }}</th>{% endif %}
                 <th data-resize="province" class="text-center" style="background:var(--navy-deep); color:#fff;">រាជធានី/ខេត្ត</th>
                 {% for f in summary_fields %}
-                <th data-field="{{ f }}" class="text-center" style="background:{{ part.color }}; color:#fff;">{{ labels['field_' + f] }}</th>
+                <th data-field="{{ f }}" class="text-center" style="background:{{ part.color }}; color:#fff;">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</th>
                 {% endfor %}
                 <th class="text-center no-print" style="background:var(--navy-deep); color:#fff;">{{ labels.ui_col_action }}</th>
             </tr>

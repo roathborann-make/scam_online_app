@@ -1,1028 +1,1046 @@
 {
- "PARTS": {
-  "part1": {
-   "code": "part1",
-   "name_km": "ត្រួតពិនិត្យរដ្ឋបាល",
-   "name_en": "Administrative Inspection",
-   "icon": "🔍",
-   "color": "#145DA0"
+  "PARTS": {
+    "part1": {
+      "code": "part1",
+      "name_km": "ត្រួតពិនិត្យរដ្ឋបាល",
+      "name_en": "Administrative Inspection",
+      "icon": "🔍",
+      "color": "#145DA0"
+    },
+    "part2": {
+      "code": "part2",
+      "name_km": "បង្ក្រាប",
+      "name_en": "Suppression",
+      "icon": "🚨",
+      "color": "#A62639"
+    },
+    "part3": {
+      "code": "part3",
+      "name_km": "ផាកពិន័យ",
+      "name_en": "Fine / Penalty",
+      "icon": "💰",
+      "color": "#C98A1B"
+    },
+    "part4": {
+      "code": "part4",
+      "name_km": "គ្រប់គ្រងទីតាំង Scam",
+      "name_en": "Scam Location Management",
+      "icon": "🔒",
+      "color": "#0F8B6C"
+    }
   },
-  "part2": {
-   "code": "part2",
-   "name_km": "បង្ក្រាប",
-   "name_en": "Suppression",
-   "icon": "🚨",
-   "color": "#A62639"
-  },
-  "part3": {
-   "code": "part3",
-   "name_km": "ផាកពិន័យ",
-   "name_en": "Fine / Penalty",
-   "icon": "💰",
-   "color": "#C98A1B"
-  },
-  "part4": {
-   "code": "part4",
-   "name_km": "គ្រប់គ្រងទីតាំង Scam",
-   "name_en": "Scam Location Management",
-   "icon": "🔒",
-   "color": "#0F8B6C"
-  }
- },
- "PART_SECTIONS": {
-  "part1": [
-   {
-    "key": "default",
-    "name_km": "ត្រួតពិនិត្យរដ្ឋបាល",
-    "name_en": "Administrative Inspection",
-    "fields": [
-     "record_date",
-     "province",
-     "count_location",
-     "building",
-     "foreign_location",
-     "detained_location",
-     "nationality_location",
-     "ethnicity_location",
-     "target",
-     "foreign_road",
-     "detained_road",
-     "nationality_road",
-     "ethnicity_road",
-     "remark"
-    ],
-    "groups": [
-     {
-      "key": "group1",
-      "name_km": "ផ្នែកទី១ (ទីតាំង/អគារ)",
-      "fields": [
-       "count_location",
-       "building",
-       "foreign_location",
-       "detained_location",
-       "nationality_location",
-       "ethnicity_location"
-      ]
-     },
-     {
-      "key": "group2",
-      "name_km": "ផ្នែកទី២ (តាមដងផ្លូវ)",
-      "fields": [
-       "target",
-       "foreign_road",
-       "detained_road",
-       "nationality_road",
-       "ethnicity_road"
-      ]
-     }
-    ]
-   }
-  ],
-  "part2": [
-   {
-    "key": "default",
-    "name_km": "ទិន្នន័យ",
-    "name_en": "Data",
-    "fields": [
-     "record_date",
-     "province",
-     "occurrence_no",
-     "casino_has",
-     "casino_other",
-     "casino_none",
-     "suspicious_location",
-     "district",
-     "commune",
-     "village",
-     "people_count",
-     "nationality",
-     "ethnicity",
-     "evidence",
-     "misc_note",
-     "remark"
-    ],
-    "groups": [
-     {
-      "key": "casino",
-      "name_km": "កាស៊ីណូ",
-      "fields": [
-       "casino_has",
-       "casino_other",
-       "casino_none"
-      ]
-     },
-     {
-      "key": "suspicious",
-      "name_km": "ទីតាំងសង្ស័យ",
-      "fields": [
-       "suspicious_location",
-       "district",
-       "commune",
-       "village"
-      ]
-     },
-     {
-      "key": "nationality_info",
-      "name_km": "សញ្ជាតិ",
-      "fields": [
-       "people_count",
-       "nationality",
-       "ethnicity"
-      ]
-     },
-     {
-      "key": "evidence_group",
-      "name_km": "វត្ថុតាងរឹបអូស",
-      "fields": [
-       "evidence"
-      ]
-     }
-    ]
-   }
-  ],
-  "part3": [
-   {
-    "key": "default",
-    "name_km": "ទិន្នន័យ",
-    "name_en": "Data",
-    "fields": [
-     "record_date",
-     "province",
-     "occurrence_no",
-     "admin_location",
-     "admin_people",
-     "admin_nationality",
-     "admin_ethnicity",
-     "misc_note",
-     "g21_total_fine",
-     "g22_money",
-     "g21_location",
-     "g22_people",
-     "g22_nationality",
-     "g22_ethnicity",
-     "g22_fine",
-     "g23_location",
-     "g23_fine",
-     "remark"
-    ],
-    "groups": [
-     {
-      "key": "admin",
-      "name_km": "ផ្នែកទី១ (រដ្ឋបាល)",
-      "fields": [
-       "admin_location",
-       "admin_people",
-       "admin_nationality",
-       "admin_ethnicity",
-       "misc_note"
-      ]
-     },
-     {
-      "key": "group2",
-      "name_km": "ផ្នែកទី២",
-      "fields": [],
-      "subgroups": [
-       {
-        "key": "g21",
-        "name_km": "២-១",
+  "PART_SECTIONS": {
+    "part1": [
+      {
+        "key": "default",
+        "name_km": "ត្រួតពិនិត្យរដ្ឋបាល",
+        "name_en": "Administrative Inspection",
         "fields": [
-         "g21_total_fine"
+          "record_date",
+          "province",
+          "count_location",
+          "building",
+          "foreign_location",
+          "detained_location",
+          "nationality_location",
+          "ethnicity_location",
+          "target",
+          "foreign_road",
+          "detained_road",
+          "nationality_road",
+          "ethnicity_road",
+          "remark"
+        ],
+        "groups": [
+          {
+            "key": "group1",
+            "name_km": "ផ្នែកទី១ (ទីតាំង/អគារ)",
+            "fields": [
+              "count_location",
+              "building",
+              "foreign_location",
+              "detained_location",
+              "nationality_location",
+              "ethnicity_location"
+            ]
+          },
+          {
+            "key": "group2",
+            "name_km": "ផ្នែកទី២ (តាមដងផ្លូវ)",
+            "fields": [
+              "target",
+              "foreign_road",
+              "detained_road",
+              "nationality_road",
+              "ethnicity_road"
+            ]
+          }
         ]
-       },
-       {
-        "key": "g22",
-        "name_km": "២-២ (ស្នាក់នៅខុសច្បាប់)",
-        "fields": [
-         "g22_money",
-         "g21_location",
-         "g22_people",
-         "g22_nationality",
-         "g22_ethnicity",
-         "g22_fine"
-        ]
-       },
-       {
-        "key": "g23",
-        "name_km": "២-៣ (គ្រប់គ្រងប្រពន្ធ័សុវត្ថិភាព)",
-        "fields": [
-         "g23_location",
-         "g23_fine"
-        ]
-       }
-      ]
-     }
-    ]
-   }
-  ],
-  "part4": [
-   {
-    "key": "default",
-    "name_km": "ទីតាំង Scam",
-    "name_en": "Scam Locations",
-    "fields": [
-     "period_from",
-     "period_to",
-     "province",
-     "loc_voluntary",
-     "voluntary_count",
-     "loc_suppressed",
-     "suppressed_count",
-     "court_count",
-     "no_court_count",
-     "investigating_count",
-     "total_locations",
-     "remark"
+      }
     ],
-    "groups": [
-     {
-      "key": "voluntary",
-      "name_km": "ទីតាំងបិទដោយស្ម័គ្រចិត្ត",
-      "fields": [
-       "loc_voluntary",
-       "voluntary_count"
-      ]
-     },
-     {
-      "key": "suppressed",
-      "name_km": "ទីតាំងបង្ក្រាបដោយសមត្ថកិច្ច",
-      "fields": [
-       "loc_suppressed",
-       "suppressed_count"
-      ]
-     },
-     {
-      "key": "action",
-      "name_km": "ចំណាត់ការ (ទីតាំង)",
-      "fields": [
-       "court_count",
-       "no_court_count",
-       "investigating_count"
-      ]
-     }
+    "part2": [
+      {
+        "key": "default",
+        "name_km": "ទិន្នន័យ",
+        "name_en": "Data",
+        "fields": [
+          "record_date",
+          "province",
+          "occurrence_no",
+          "suspicious_location",
+          "district",
+          "commune",
+          "village",
+          "people_count",
+          "nationality",
+          "ethnicity",
+          "p2_action",
+          "evidence",
+          "misc_note",
+          "remark"
+        ],
+        "groups": [
+          {
+            "key": "suspicious",
+            "name_km": "ទីតាំងសង្ស័យ",
+            "fields": [
+              "suspicious_location",
+              "district",
+              "commune",
+              "village"
+            ]
+          },
+          {
+            "key": "nationality_info",
+            "name_km": "សញ្ជាតិ",
+            "fields": [
+              "people_count",
+              "nationality",
+              "ethnicity"
+            ]
+          },
+          {
+            "key": "action",
+            "name_km": "ចំណាត់ការ",
+            "fields": [
+              "p2_action"
+            ]
+          },
+          {
+            "key": "evidence_group",
+            "name_km": "វត្ថុតាងរឹបអូស",
+            "fields": [
+              "evidence"
+            ]
+          }
+        ]
+      }
+    ],
+    "part3": [
+      {
+        "key": "default",
+        "name_km": "ទិន្នន័យ",
+        "name_en": "Data",
+        "fields": [
+          "record_date",
+          "province",
+          "occurrence_no",
+          "admin_location",
+          "admin_people",
+          "admin_nationality",
+          "admin_ethnicity",
+          "misc_note",
+          "g21_total_fine",
+          "g22_money",
+          "g21_location",
+          "g22_people",
+          "g22_nationality",
+          "g22_ethnicity",
+          "g22_fine",
+          "g23_location",
+          "g23_fine",
+          "remark"
+        ],
+        "groups": [
+          {
+            "key": "admin",
+            "name_km": "ផ្នែកទី១ (រដ្ឋបាល)",
+            "fields": [
+              "admin_location",
+              "admin_people",
+              "admin_nationality",
+              "admin_ethnicity",
+              "misc_note"
+            ]
+          },
+          {
+            "key": "group2",
+            "name_km": "ផ្នែកទី២",
+            "fields": [],
+            "subgroups": [
+              {
+                "key": "g21",
+                "name_km": "២-១",
+                "fields": [
+                  "g21_total_fine"
+                ]
+              },
+              {
+                "key": "g22",
+                "name_km": "២-២ (ស្នាក់នៅខុសច្បាប់)",
+                "fields": [
+                  "g22_money",
+                  "g21_location",
+                  "g22_people",
+                  "g22_nationality",
+                  "g22_ethnicity",
+                  "g22_fine"
+                ]
+              },
+              {
+                "key": "g23",
+                "name_km": "២-៣ (គ្រប់គ្រងប្រពន្ធ័សុវត្ថិភាព)",
+                "fields": [
+                  "g23_location",
+                  "g23_fine"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "part4": [
+      {
+        "key": "default",
+        "name_km": "ទីតាំង Scam",
+        "name_en": "Scam Locations",
+        "fields": [
+          "period_from",
+          "period_to",
+          "province",
+          "loc_voluntary",
+          "voluntary_count",
+          "loc_suppressed",
+          "suppressed_count",
+          "court_count",
+          "no_court_count",
+          "investigating_count",
+          "total_locations",
+          "remark"
+        ],
+        "groups": [
+          {
+            "key": "voluntary",
+            "name_km": "ទីតាំងបិទដោយស្ម័គ្រចិត្ត",
+            "fields": [
+              "loc_voluntary",
+              "voluntary_count"
+            ]
+          },
+          {
+            "key": "suppressed",
+            "name_km": "ទីតាំងបង្ក្រាបដោយសមត្ថកិច្ច",
+            "fields": [
+              "loc_suppressed",
+              "suppressed_count"
+            ]
+          },
+          {
+            "key": "action",
+            "name_km": "ចំណាត់ការ (ទីតាំង)",
+            "fields": [
+              "court_count",
+              "no_court_count",
+              "investigating_count"
+            ]
+          }
+        ]
+      }
     ]
-   }
-  ]
- },
- "ALL_FIELDS": [
-  "case_no",
-  "record_date",
-  "location",
-  "subject_name",
-  "offense_detail",
-  "action_taken",
-  "fine_amount",
-  "remark",
-  "building",
-  "target",
-  "province",
-  "count_location",
-  "foreign_location",
-  "detained_location",
-  "nationality_location",
-  "foreign_road",
-  "detained_road",
-  "nationality_road",
-  "occurrence_no",
-  "person_name",
-  "village",
-  "commune",
-  "district",
-  "people_count",
-  "nationality",
-  "ethnicity",
-  "evidence",
-  "misc_note",
-  "admin_location",
-  "admin_people",
-  "admin_nationality",
-  "g21_location",
-  "g21_foreign",
-  "g21_total_fine",
-  "g22_money",
-  "g22_people",
-  "g22_fine",
-  "g23_fine",
-  "g23_location",
-  "ethnicity_location",
-  "ethnicity_road",
-  "casino_has",
-  "casino_other",
-  "casino_none",
-  "suspicious_old",
-  "suspicious_new",
-  "suspicious_location",
-  "admin_ethnicity",
-  "g22_nationality",
-  "g22_ethnicity",
-  "nationality_count_m",
-  "nationality_count_f",
-  "admin_count_m",
-  "admin_count_f",
-  "g22_count_m",
-  "g22_count_f",
-  "loc_voluntary",
-  "loc_suppressed",
-  "action_court",
-  "action_no_court",
-  "total_locations",
-  "period_from",
-  "period_to",
-  "voluntary_count",
-  "court_count",
-  "no_court_count",
-  "suppressed_count",
-  "investigating_count"
- ],
- "PROVINCES": [
-  "រាជធានីភ្នំពេញ",
-  "បន្ទាយមានជ័យ",
-  "បាត់ដំបង",
-  "កំពង់ចាម",
-  "កំពង់ឆ្នាំង",
-  "កំពង់ស្ពឺ",
-  "កំពង់ធំ",
-  "កំពត",
-  "កណ្តាល",
-  "កោះកុង",
-  "ក្រចេះ",
-  "មណ្ឌលគិរី",
-  "ព្រះវិហារ",
-  "ព្រៃវែង",
-  "ពោធិ៍សាត់",
-  "រតនគិរី",
-  "សៀមរាប",
-  "ព្រះសីហនុ",
-  "ស្ទឹងត្រែង",
-  "ស្វាយរៀង",
-  "តាកែវ",
-  "ឧត្តរមានជ័យ",
-  "កែប",
-  "ប៉ៃលិន",
-  "ត្បូងឃ្មុំ"
- ],
- "KHMER_MONTHS": [
-  "មករា",
-  "កុម្ភៈ",
-  "មីនា",
-  "មេសា",
-  "ឧសភា",
-  "មិថុនា",
-  "កក្កដា",
-  "សីហា",
-  "កញ្ញា",
-  "តុលា",
-  "វិច្ឆិកា",
-  "ធ្នូ"
- ],
- "UI_STRUCTURE_VERSION": "v15",
- "FIELD_LABELS": {
-  "case_no": "លេខសំណុំរឿង",
-  "record_date": "កាលបរិច្ឆេទ",
-  "location": "ទីតាំង/ខេត្ត-ក្រុង",
-  "subject_name": "ឈ្មោះជនល្មើស/អង្គភាព",
-  "offense_detail": "ខ្លឹមសារល្មើស",
-  "action_taken": "សកម្មភាពដែលបានធ្វើ",
-  "fine_amount": "ទឹកប្រាក់ពិន័យ (USD/៛)",
-  "remark": "សំគាល់",
-  "building": "អគារ",
-  "target": "គោលដៅ",
-  "province": "រាជធានី/ខេត្ត",
-  "count_location": "ចំនួន",
-  "foreign_location": "បរទេស",
-  "detained_location": "ឃាត់",
-  "nationality_location": "សញ្ជាតិ",
-  "foreign_road": "បរទេស",
-  "detained_road": "ឃាត់",
-  "nationality_road": "សញ្ជាតិ",
-  "occurrence_no": "លើក",
-  "person_name": "ឈ្មោះ",
-  "village": "ភូមិ",
-  "commune": "ឃុំ/សង្កាត់",
-  "district": "ស្រុក/ខណ្ឌ",
-  "people_count": "មនុស្ស",
-  "nationality": "សញ្ជាតិ",
-  "ethnicity": "ជនជាតិ",
-  "evidence": "វត្ថុតាង",
-  "misc_note": "ផ្សេងៗ",
-  "admin_location": "ទីតាំង",
-  "admin_people": "មនុស្ស",
-  "admin_nationality": "សញ្ជាតិ",
-  "g21_location": "ទីតាំង",
-  "g21_foreign": "បរទេស",
-  "g23_location": "ទីតាំង",
-  "g21_total_fine": "ប្រាក់ពិន័យសរុប",
-  "g22_money": "ប្រាក់",
-  "g22_people": "មនុស្ស",
-  "g22_fine": "ពិន័យ",
-  "g23_fine": "ពិន័យ",
-  "ethnicity_location": "ជនជាតិ",
-  "ethnicity_road": "ជនជាតិ",
-  "casino_has": "មាន",
-  "casino_other": "សជណ",
-  "casino_none": "គ្មាន",
-  "suspicious_old": "ចាស់",
-  "suspicious_new": "ថ្មី",
-  "suspicious_location": "ទីតាំង",
-  "nationality_count_m": "ប (ប្រុស)",
-  "nationality_count_f": "ស (ស្រី)",
-  "admin_count_m": "ប (ប្រុស)",
-  "admin_count_f": "ស (ស្រី)",
-  "g22_count_m": "ប (ប្រុស)",
-  "g22_count_f": "ស (ស្រី)",
-  "admin_ethnicity": "ជនជាតិ",
-  "g22_nationality": "សញ្ជាតិ",
-  "g22_ethnicity": "ជនជាតិ",
-  "loc_voluntary": "ក្រុង/ស្រុក/ខណ្ឌ",
-  "loc_suppressed": "ក្រុង/ស្រុក/ខណ្ឌ",
-  "suppressed_count": "ចំនួន",
-  "action_court": "បញ្ជូនទៅតុលាការ",
-  "action_no_court": "អប់រំ/ធ្វើកិច្ចសន្យា",
-  "investigating_count": "កំពុងស្រាវជ្រាវ",
-  "total_locations": "សរុបទីតាំង",
-  "period_from": "រយៈពេលរបាយការណ៍ ចាប់ពី",
-  "period_to": "ដល់",
-  "report_period": "កាលបរិច្ឆេទ",
-  "voluntary_count": "ចំនួន",
-  "court_count": "បញ្ជូនទៅតុលាការ",
-  "no_court_count": "អប់រំ/ធ្វើកិច្ចសន្យា"
- },
- "DEFAULT_LABELS": {
-  "part1_name": "ត្រួតពិនិត្យរដ្ឋបាល",
-  "part2_name": "បង្ក្រាប",
-  "part3_name": "ផាកពិន័យ",
-  "part4_name": "គ្រប់គ្រងទីតាំង Scam",
-  "part1_group1_name": "ផ្នែកទី១ (ទីតាំង/អគារ)",
-  "part1_group2_name": "ផ្នែកទី២ (តាមដងផ្លូវ)",
-  "part2_casino_name": "កាស៊ីណូ",
-  "part2_suspicious_name": "ទីតាំងសង្ស័យ",
-  "part2_nationality_info_name": "សញ្ជាតិ",
-  "part2_evidence_group_name": "វត្ថុតាងរឹបអូស",
-  "part3_admin_name": "ផ្នែកទី១ (រដ្ឋបាល)",
-  "part3_group2_name": "ផ្នែកទី២",
-  "part3_group2_g21_name": "២-១",
-  "part3_group2_g22_name": "២-២ (ស្នាក់នៅខុសច្បាប់)",
-  "part3_group2_g23_name": "២-៣ (គ្រប់គ្រងប្រពន្ធ័សុវត្ថិភាព)",
-  "part4_voluntary_name": "ទីតាំងបិទដោយស្ម័គ្រចិត្ត",
-  "part4_suppressed_name": "ទីតាំងបង្ក្រាបដោយសមត្ថកិច្ច",
-  "part4_action_name": "ចំណាត់ការ (ទីតាំង)",
-  "part1_section_name": "ត្រួតពិនិត្យរដ្ឋបាល",
-  "part2_section_name": "ទិន្នន័យ",
-  "part3_section_name": "ទិន្នន័យ",
-  "part4_section_name": "ទីតាំង Scam",
-  "field_case_no": "លេខសំណុំរឿង",
-  "field_record_date": "កាលបរិច្ឆេទ",
-  "field_location": "ទីតាំង/ខេត្ត-ក្រុង",
-  "field_subject_name": "ឈ្មោះជនល្មើស/អង្គភាព",
-  "field_offense_detail": "ខ្លឹមសារល្មើស",
-  "field_action_taken": "សកម្មភាពដែលបានធ្វើ",
-  "field_fine_amount": "ទឹកប្រាក់ពិន័យ (USD/៛)",
-  "field_remark": "សំគាល់",
-  "field_building": "អគារ",
-  "field_target": "គោលដៅ",
-  "field_province": "រាជធានី/ខេត្ត",
-  "field_count_location": "ចំនួន",
-  "field_foreign_location": "បរទេស",
-  "field_detained_location": "ឃាត់",
-  "field_nationality_location": "សញ្ជាតិ",
-  "field_foreign_road": "បរទេស",
-  "field_detained_road": "ឃាត់",
-  "field_nationality_road": "សញ្ជាតិ",
-  "field_occurrence_no": "លើក",
-  "field_person_name": "ឈ្មោះ",
-  "field_village": "ភូមិ",
-  "field_commune": "ឃុំ/សង្កាត់",
-  "field_district": "ស្រុក/ខណ្ឌ",
-  "field_people_count": "មនុស្ស",
-  "field_nationality": "សញ្ជាតិ",
-  "field_ethnicity": "ជនជាតិ",
-  "field_evidence": "វត្ថុតាង",
-  "field_misc_note": "ផ្សេងៗ",
-  "field_admin_location": "ទីតាំង",
-  "field_admin_people": "មនុស្ស",
-  "field_admin_nationality": "សញ្ជាតិ",
-  "field_g21_location": "ទីតាំង",
-  "field_g21_foreign": "បរទេស",
-  "field_g23_location": "ទីតាំង",
-  "field_g21_total_fine": "ប្រាក់ពិន័យសរុប",
-  "field_g22_money": "ប្រាក់",
-  "field_g22_people": "មនុស្ស",
-  "field_g22_fine": "ពិន័យ",
-  "field_g23_fine": "ពិន័យ",
-  "field_ethnicity_location": "ជនជាតិ",
-  "field_ethnicity_road": "ជនជាតិ",
-  "field_casino_has": "មាន",
-  "field_casino_other": "សជណ",
-  "field_casino_none": "គ្មាន",
-  "field_suspicious_old": "ចាស់",
-  "field_suspicious_new": "ថ្មី",
-  "field_suspicious_location": "ទីតាំង",
-  "field_nationality_count_m": "ប (ប្រុស)",
-  "field_nationality_count_f": "ស (ស្រី)",
-  "field_admin_count_m": "ប (ប្រុស)",
-  "field_admin_count_f": "ស (ស្រី)",
-  "field_g22_count_m": "ប (ប្រុស)",
-  "field_g22_count_f": "ស (ស្រី)",
-  "field_admin_ethnicity": "ជនជាតិ",
-  "field_g22_nationality": "សញ្ជាតិ",
-  "field_g22_ethnicity": "ជនជាតិ",
-  "field_loc_voluntary": "ក្រុង/ស្រុក/ខណ្ឌ",
-  "field_loc_suppressed": "ក្រុង/ស្រុក/ខណ្ឌ",
-  "field_suppressed_count": "ចំនួន",
-  "field_action_court": "បញ្ជូនទៅតុលាការ",
-  "field_action_no_court": "អប់រំ/ធ្វើកិច្ចសន្យា",
-  "field_investigating_count": "កំពុងស្រាវជ្រាវ",
-  "field_total_locations": "សរុបទីតាំង",
-  "field_period_from": "រយៈពេលរបាយការណ៍ ចាប់ពី",
-  "field_period_to": "ដល់",
-  "field_report_period": "កាលបរិច្ឆេទ",
-  "field_voluntary_count": "ចំនួន",
-  "field_court_count": "បញ្ជូនទៅតុលាការ",
-  "field_no_court_count": "អប់រំ/ធ្វើកិច្ចសន្យា",
-  "ui_app_title": "Scam Online",
-  "ui_dashboard_subtitle": "ស្ថិតិទិន្នន័យ",
-  "ui_m_home": "ទំព័រដើម",
-  "ui_m_menu": "ម៉ឺនុយ",
-  "ui_m_import": "នាំចូល Excel",
-  "ui_m_template": "គំរូ Excel",
-  "ui_m_add": "បញ្ចូល",
-  "ui_m_report": "របាយការណ៍",
-  "ui_m_cards": "កាត",
-  "ui_m_table": "តារាង",
-  "ui_m_detail": "លម្អិត",
-  "ui_m_by_province": "តាមខេត្ត",
-  "ui_m_more": "ទៀត",
-  "ui_m_all": "ទាំងអស់",
-  "ui_m_general": "ព័ត៌មានទូទៅ",
-  "ui_m_nav_part1": "ត្រួតពិនិត្យ",
-  "ui_m_nav_part2": "បង្ក្រាប",
-  "ui_m_nav_part3": "ផាកពិន័យ",
-  "ui_m_dashboard": "ផ្ទាំងសង្ខេប",
-  "ui_m_provinces": "ខេត្ត",
-  "ui_m_by_province_title": "តាមខេត្ត",
-  "ui_m_ethnicity_title": "ជនជាតិ",
-  "ui_m_by_month": "តាមខែ",
-  "ui_m_recent": "ថ្មីៗ",
-  "ui_m_see_all": "មើលទាំងអស់",
-  "ui_m_list": "បញ្ជី",
-  "ui_storage_title": "ទំហំផ្ទុកទិន្នន័យ",
-  "ui_storage_used": "បានប្រើ",
-  "ui_storage_free": "នៅសល់",
-  "ui_storage_refresh": "គណនាឡើងវិញ",
-  "ui_storage_database": "មូលដ្ឋានទិន្នន័យ (scam.db)",
-  "ui_storage_uploads": "រូបភាព (uploads)",
-  "ui_storage_python": "Python (virtualenv + packages)",
-  "ui_storage_app": "កូដកម្មវិធី",
-  "ui_storage_backups": "ច្បាប់ចម្លង database (backup)",
-  "ui_storage_cache": "Cache (pip)",
-  "ui_storage_other": "ផ្សេងៗ (zip, ឯកសារក្នុង Home)",
-  "ui_m_male": "ប្រុស",
-  "ui_m_female": "ស្រី",
-  "ui_records_count": "ចំនួនកំណត់ត្រា",
-  "ui_open_section": "បើកមើលផ្នែក",
-  "ui_add_new": "បញ្ចូលទិន្នន័យ",
-  "ui_view_report": "មើលរបាយការណ៍",
-  "ui_report_suffix": "របាយការណ៍",
-  "ui_back": "ត្រឡប់",
-  "ui_save": "រក្សាទុក",
-  "ui_search": "ស្វែងរក",
-  "ui_search_placeholder": "ស្វែងរក...",
-  "ui_total": "សរុប",
-  "ui_total_records_unit": "កំណត់ត្រា",
-  "ui_col_no": "No",
-  "ui_col_action": "សកម្មភាព",
-  "ui_col_photo": "រូបភាព",
-  "ui_no_data": "មិនទាន់មានទិន្នន័យ",
-  "ui_by_province": "រាជធានី/ខេត្ត",
-  "ui_gender_male": "រួម",
-  "ui_gender_female": "ស",
-  "ui_select_placeholder": "-- ជ្រើសរើស --",
-  "ui_count_placeholder": "ចំនួន",
-  "ui_select_province_first": "-- ជ្រើសរើសមុនត្រូវជ្រើសខេត្ត --",
-  "ui_select_district_first": "-- ជ្រើសរើសមុនត្រូវជ្រើសស្រុក --",
-  "ui_select_commune_first": "-- ជ្រើសរើសមុនត្រូវជ្រើសឃុំ --",
-  "ui_g21_formula_hint": "គណនាស្វ័យប្រវត្តិ = មនុស្ស × ប្រាក់ (ផ្នែក ២-២)",
-  "ui_gender_male_hint": "ប្រុស",
-  "ui_gender_female_hint": "ស្រី",
-  "ui_category_group_unit": "ប្រភេទ",
-  "ui_category_nationality_unit": "សញ្ជាតិ",
-  "ui_category_people_unit": "នាក់",
-  "ui_photo_label": "រូបភាព",
-  "ui_photo_placeholder": "បញ្ចូលរូបភាព",
-  "ui_photo_remove": "លុបរូបភាពនេះ",
-  "ui_print_header_placeholder": "ក្បាលទំព័រ (Print Header)...",
-  "ui_print_note_placeholder": "កំណត់ចំណាំ (Print Note)...",
-  "ui_period_filter_label": "ត្រង់តាមកាលកំណត់",
-  "ui_period_last_month": "ខែមុន",
-  "ui_period_this_month": "ខែនេះ",
-  "ui_period_quarter": "ត្រីមាស",
-  "ui_period_half_year": "ឆមាស",
-  "ui_period_year": "ប្រចាំឆ្នាំ",
-  "ui_period_clear": "សម្អាត",
-  "ui_year_any": "ជ្រើសឆ្នាំ...",
-  "ui_fine_2pct_button": "+2%",
-  "ui_fine_2pct_hint": "បន្ថែម 2% ទៀតលើចំនួនក្នុងប្រអប់ប្រាក់នេះ",
-  "ui_extra_fine_placeholder": "ពិន័យបន្ថែម",
-  "ui_extra_fine_hint": "វាយចំនួន ហើយចុច ➕ ដើម្បីបូកបន្ថែមចូលប្រអប់ប្រាក់",
-  "ui_add_title_new": "បញ្ចូលទិន្នន័យថ្មី",
-  "ui_add_title_edit": "កែប្រែទិន្នន័យ",
-  "ui_confirm_delete": "លុបមែនទេ?",
-  "ui_saved_success": "រក្សាទុកបានជោគជ័យ!",
-  "ui_updated_success": "កែប្រែបានជោគជ័យ!",
-  "ui_deleted_success": "លុបបានជោគជ័យ!",
-  "ui_logo_heading": "Logo គម្រោង",
-  "ui_logo_upload_btn": "ដាក់ Logo ថ្មី",
-  "ui_logo_remove_btn": "លុប Logo",
-  "ui_chart_heading": "ការប្រៀបធៀបចំនួនកំណត់ត្រា",
-  "ui_recent_heading": "សកម្មភាពថ្មីៗ",
-  "ui_recent_empty": "មិនទាន់មានសកម្មភាពថ្មីៗទេ",
-  "ui_recent_by": "ដោយ"
- },
- "TOTAL_HIGHLIGHT_FIELDS": {
-  "part1": [
-   {
-    "field": "count_location",
-    "group_key": "group1"
-   },
-   {
-    "field": "target",
-    "group_key": "group2"
-   }
-  ],
-  "part2": [
-   {
-    "field": "occurrence_no",
-    "group_key": null
-   },
-   {
-    "field": "people_count",
-    "group_key": null,
-    "unit_label": "នាក់"
-   }
-  ],
-  "part3": [
-   {
-    "field": "occurrence_no",
-    "group_key": null
-   },
-   {
-    "field": "admin_location",
-    "group_key": null
-   },
-   {
-    "field": "g21_total_fine",
-    "group_key": null
-   },
-   {
-    "field": "admin_people",
-    "group_key": null,
-    "unit_label": "មនុស្ស(រដ្ឋបាល)"
-   },
-   {
-    "field": "g22_people",
-    "group_key": null,
-    "unit_label": "មនុស្ស(ស្នាក់នៅខុសច្បាប់)"
-   }
-  ]
- },
- "DASHBOARD_STAT_COLUMNS": {
-  "part3": [
-   [
-    "occurrence_no",
-    "admin_location"
-   ],
-   [
-    "g21_total_fine"
-   ],
-   [
-    "admin_people",
-    "g22_people"
-   ]
-  ],
-  "part4": [
-   [
-    "p4_voluntary",
-    "p4_suppressed"
-   ],
-   [
-    "p4_court",
-    "p4_no_court"
-   ]
-  ]
- },
- "OPTION_LIST_KEYS": {
-  "ethnicity_options": {
-   "label": "ជនជាតិ",
-   "fields": [
-    "ethnicity",
-    "ethnicity_location",
-    "ethnicity_road",
-    "admin_ethnicity",
-    "g22_ethnicity"
-   ]
   },
-  "nationality_options": {
-   "label": "សញ្ជាតិ",
-   "fields": [
-    "nationality",
-    "admin_nationality",
-    "g22_nationality"
-   ]
-  },
-  "evidence_options": {
-   "label": "វត្ថុតាង",
-   "fields": [
-    "evidence"
-   ]
-  },
-  "people_options": {
-   "label": "មនុស្ស",
-   "fields": [
-    "people_count",
-    "admin_people",
-    "g22_people"
-   ]
-  }
- },
- "DEFAULT_OPTION_LISTS": {
-  "ethnicity_options": [
-   "ចិន",
-   "វៀតណាម",
-   "ឥណ្ឌា",
-   "ម៉ាឡេស៊ី",
-   "មីយ៉ាន់ម៉ា",
-   "ថៃ",
-   "ហ្វីលីពីន",
-   "សឹង្ហបុរី",
-   "ឡាវ",
-   "បង់ក្លាដេស",
-   "អាមេរិក",
-   "បារាំង",
-   "អង់គ្លេស",
-   "អាល្លឺម៉ង",
-   "ឥណ្ឌូនេស៊ី",
-   "អ៊ុយក្រែន",
-   "កូរ៉េ",
-   "កាមេរ៉ូន",
-   "អេហ្សីប",
-   "ហូឡង់",
-   "រុស្សី",
-   "ម៉ុងហ្គោលី",
-   "អូស្ត្រាលី",
-   "ស្រីលង្កា",
-   "ជប៉ុន",
-   "នេប៉ាល់",
-   "កាណាដា",
-   "ស៊ុយអែត",
-   "អូទ្រីស",
-   "ញ៉ូវហ្សេលែន",
-   "ប៉ាគីស្ថាន",
-   "ហ្វាំងឡង់",
-   "តួកគី",
-   "កាហ្សាស្ថាន",
-   "អ៊ូហ្កាន់ដា",
-   "ស៊ីរ៉ី",
-   "អៀរឡង់",
-   "គ្មានអត្តសញ្ញាណ",
-   "អាហ្រិកខាងត្បូង",
-   "តៃវ៉ាន់",
-   "ហ្វីជី",
-   "ប៉ូឡូញ",
-   "នីហ្សេរីយ៉ា",
-   "ប៊ែលហ្សិក",
-   "បេទ្បារុស",
-   "ស្វីស"
-  ],
-  "nationality_options": [
-   "ខ្មែរ",
-   "ថៃ",
-   "វៀតណាម",
-   "ចិន",
-   "ឡាវ",
-   "ផ្សេងៗ"
-  ],
-  "evidence_options": [
-   "កុំព្យូទ័រ",
-   "Monitor",
-   "រថយន្ត",
-   "ទូរស័ព្ទ",
-   "ប្រាក់សុទ្ធ",
-   "ផ្សេងៗ"
-  ],
-  "people_options": [
-   "ប្រុស",
-   "ស្រី"
-  ]
- },
- "PEOPLE_TRIO_DEFINITIONS": {
-  "part2": [
-   {
-    "people": "people_count",
-    "nationality": "nationality",
-    "ethnicity": "ethnicity"
-   }
-  ],
-  "part3": [
-   {
-    "people": "admin_people",
-    "nationality": "admin_nationality",
-    "ethnicity": "admin_ethnicity"
-   },
-   {
-    "people": "g22_people",
-    "nationality": "g22_nationality",
-    "ethnicity": "g22_ethnicity"
-   }
-  ]
- },
- "PART2_INCIDENT_FIELDS": [
-  "suspicious_location",
-  "village",
-  "commune",
-  "district"
- ],
- "NATIONALITY_FROM_ETHNICITY": {
-  "part1": {
-   "nationality_location": "ethnicity_location",
-   "nationality_road": "ethnicity_road"
-  }
- },
- "PART_DASHBOARD_CONFIG": {
-  "part1": {
-   "kpis": [
+  "ALL_FIELDS": [
+    "case_no",
+    "record_date",
+    "location",
+    "subject_name",
+    "offense_detail",
+    "action_taken",
+    "fine_amount",
+    "remark",
+    "building",
+    "target",
+    "province",
     "count_location",
     "foreign_location",
-    "target"
-   ],
-   "bar": "foreign_location",
-   "month": "count_location",
-   "eth": [
-    "ethnicity_location",
-    "ethnicity_road"
-   ],
-   "text": [
-    "building",
-    "remark"
-   ]
-  },
-  "part2": {
-   "kpis": [
+    "detained_location",
+    "nationality_location",
+    "foreign_road",
+    "detained_road",
+    "nationality_road",
     "occurrence_no",
-    "people_count"
-   ],
-   "bar": "people_count",
-   "month": "occurrence_no",
-   "eth": [
-    "ethnicity"
-   ],
-   "text": [
+    "person_name",
+    "village",
+    "commune",
+    "district",
+    "people_count",
+    "nationality",
+    "ethnicity",
+    "evidence",
+    "misc_note",
+    "admin_location",
+    "admin_people",
+    "admin_nationality",
+    "g21_location",
+    "g21_foreign",
+    "g21_total_fine",
+    "g22_money",
+    "g22_people",
+    "g22_fine",
+    "g23_fine",
+    "g23_location",
+    "ethnicity_location",
+    "ethnicity_road",
+    "casino_has",
+    "casino_other",
+    "casino_none",
+    "suspicious_old",
+    "suspicious_new",
+    "suspicious_location",
+    "admin_ethnicity",
+    "g22_nationality",
+    "g22_ethnicity",
+    "nationality_count_m",
+    "nationality_count_f",
+    "admin_count_m",
+    "admin_count_f",
+    "g22_count_m",
+    "g22_count_f",
+    "loc_voluntary",
+    "loc_suppressed",
+    "action_court",
+    "action_no_court",
+    "total_locations",
+    "period_from",
+    "period_to",
+    "voluntary_count",
+    "court_count",
+    "no_court_count",
+    "suppressed_count",
+    "investigating_count",
+    "p2_action"
+  ],
+  "PROVINCES": [
+    "រាជធានីភ្នំពេញ",
+    "បន្ទាយមានជ័យ",
+    "បាត់ដំបង",
+    "កំពង់ចាម",
+    "កំពង់ឆ្នាំង",
+    "កំពង់ស្ពឺ",
+    "កំពង់ធំ",
+    "កំពត",
+    "កណ្តាល",
+    "កោះកុង",
+    "ក្រចេះ",
+    "មណ្ឌលគិរី",
+    "ព្រះវិហារ",
+    "ព្រៃវែង",
+    "ពោធិ៍សាត់",
+    "រតនគិរី",
+    "សៀមរាប",
+    "ព្រះសីហនុ",
+    "ស្ទឹងត្រែង",
+    "ស្វាយរៀង",
+    "តាកែវ",
+    "ឧត្តរមានជ័យ",
+    "កែប",
+    "ប៉ៃលិន",
+    "ត្បូងឃ្មុំ"
+  ],
+  "KHMER_MONTHS": [
+    "មករា",
+    "កុម្ភៈ",
+    "មីនា",
+    "មេសា",
+    "ឧសភា",
+    "មិថុនា",
+    "កក្កដា",
+    "សីហា",
+    "កញ្ញា",
+    "តុលា",
+    "វិច្ឆិកា",
+    "ធ្នូ"
+  ],
+  "UI_STRUCTURE_VERSION": "v16",
+  "FIELD_LABELS": {
+    "case_no": "លេខសំណុំរឿង",
+    "record_date": "កាលបរិច្ឆេទ",
+    "location": "ទីតាំង/ខេត្ត-ក្រុង",
+    "subject_name": "ឈ្មោះជនល្មើស/អង្គភាព",
+    "offense_detail": "ខ្លឹមសារល្មើស",
+    "action_taken": "សកម្មភាពដែលបានធ្វើ",
+    "fine_amount": "ទឹកប្រាក់ពិន័យ (USD/៛)",
+    "remark": "សំគាល់",
+    "building": "អគារ",
+    "target": "គោលដៅ",
+    "province": "រាជធានី/ខេត្ត",
+    "count_location": "ចំនួន",
+    "foreign_location": "បរទេស",
+    "detained_location": "ឃាត់",
+    "nationality_location": "សញ្ជាតិ",
+    "foreign_road": "បរទេស",
+    "detained_road": "ឃាត់",
+    "nationality_road": "សញ្ជាតិ",
+    "occurrence_no": "លើក",
+    "person_name": "ឈ្មោះ",
+    "village": "ភូមិ",
+    "commune": "ឃុំ/សង្កាត់",
+    "district": "ស្រុក/ខណ្ឌ",
+    "people_count": "មនុស្ស",
+    "nationality": "សញ្ជាតិ",
+    "ethnicity": "ជនជាតិ",
+    "evidence": "វត្ថុតាង",
+    "misc_note": "ផ្សេងៗ",
+    "admin_location": "ទីតាំង",
+    "admin_people": "មនុស្ស",
+    "admin_nationality": "សញ្ជាតិ",
+    "g21_location": "ទីតាំង",
+    "g21_foreign": "បរទេស",
+    "g23_location": "ទីតាំង",
+    "g21_total_fine": "ប្រាក់ពិន័យសរុប",
+    "g22_money": "ប្រាក់",
+    "g22_people": "មនុស្ស",
+    "g22_fine": "ពិន័យ",
+    "g23_fine": "ពិន័យ",
+    "ethnicity_location": "ជនជាតិ",
+    "ethnicity_road": "ជនជាតិ",
+    "casino_has": "មាន",
+    "casino_other": "សជណ",
+    "casino_none": "គ្មាន",
+    "suspicious_old": "ចាស់",
+    "suspicious_new": "ថ្មី",
+    "suspicious_location": "ទីតាំង",
+    "nationality_count_m": "ប (ប្រុស)",
+    "nationality_count_f": "ស (ស្រី)",
+    "admin_count_m": "ប (ប្រុស)",
+    "admin_count_f": "ស (ស្រី)",
+    "g22_count_m": "ប (ប្រុស)",
+    "g22_count_f": "ស (ស្រី)",
+    "admin_ethnicity": "ជនជាតិ",
+    "g22_nationality": "សញ្ជាតិ",
+    "g22_ethnicity": "ជនជាតិ",
+    "loc_voluntary": "ក្រុង/ស្រុក/ខណ្ឌ",
+    "loc_suppressed": "ក្រុង/ស្រុក/ខណ្ឌ",
+    "suppressed_count": "ចំនួន",
+    "action_court": "បញ្ជូនទៅតុលាការ",
+    "action_no_court": "អប់រំ/ធ្វើកិច្ចសន្យា",
+    "investigating_count": "កំពុងស្រាវជ្រាវ",
+    "total_locations": "សរុបទីតាំង",
+    "period_from": "រយៈពេលរបាយការណ៍ ចាប់ពី",
+    "period_to": "ដល់",
+    "report_period": "កាលបរិច្ឆេទ",
+    "voluntary_count": "ចំនួន",
+    "court_count": "បញ្ជូនទៅតុលាការ",
+    "no_court_count": "អប់រំ/ធ្វើកិច្ចសន្យា",
+    "p2_action": "ចំណាត់ការ"
+  },
+  "DEFAULT_LABELS": {
+    "part1_name": "ត្រួតពិនិត្យរដ្ឋបាល",
+    "part2_name": "បង្ក្រាប",
+    "part3_name": "ផាកពិន័យ",
+    "part4_name": "គ្រប់គ្រងទីតាំង Scam",
+    "part1_group1_name": "ផ្នែកទី១ (ទីតាំង/អគារ)",
+    "part1_group2_name": "ផ្នែកទី២ (តាមដងផ្លូវ)",
+    "part2_casino_name": "កាស៊ីណូ",
+    "part2_suspicious_name": "ទីតាំងសង្ស័យ",
+    "part2_nationality_info_name": "សញ្ជាតិ",
+    "part2_evidence_group_name": "វត្ថុតាងរឹបអូស",
+    "part3_admin_name": "ផ្នែកទី១ (រដ្ឋបាល)",
+    "part3_group2_name": "ផ្នែកទី២",
+    "part3_group2_g21_name": "២-១",
+    "part3_group2_g22_name": "២-២ (ស្នាក់នៅខុសច្បាប់)",
+    "part3_group2_g23_name": "២-៣ (គ្រប់គ្រងប្រពន្ធ័សុវត្ថិភាព)",
+    "part4_voluntary_name": "ទីតាំងបិទដោយស្ម័គ្រចិត្ត",
+    "part4_suppressed_name": "ទីតាំងបង្ក្រាបដោយសមត្ថកិច្ច",
+    "part4_action_name": "ចំណាត់ការ (ទីតាំង)",
+    "part1_section_name": "ត្រួតពិនិត្យរដ្ឋបាល",
+    "part2_section_name": "ទិន្នន័យ",
+    "part3_section_name": "ទិន្នន័យ",
+    "part4_section_name": "ទីតាំង Scam",
+    "field_case_no": "លេខសំណុំរឿង",
+    "field_record_date": "កាលបរិច្ឆេទ",
+    "field_location": "ទីតាំង/ខេត្ត-ក្រុង",
+    "field_subject_name": "ឈ្មោះជនល្មើស/អង្គភាព",
+    "field_offense_detail": "ខ្លឹមសារល្មើស",
+    "field_action_taken": "សកម្មភាពដែលបានធ្វើ",
+    "field_fine_amount": "ទឹកប្រាក់ពិន័យ (USD/៛)",
+    "field_remark": "សំគាល់",
+    "field_building": "អគារ",
+    "field_target": "គោលដៅ",
+    "field_province": "រាជធានី/ខេត្ត",
+    "field_count_location": "ចំនួន",
+    "field_foreign_location": "បរទេស",
+    "field_detained_location": "ឃាត់",
+    "field_nationality_location": "សញ្ជាតិ",
+    "field_foreign_road": "បរទេស",
+    "field_detained_road": "ឃាត់",
+    "field_nationality_road": "សញ្ជាតិ",
+    "field_occurrence_no": "លើក",
+    "field_person_name": "ឈ្មោះ",
+    "field_village": "ភូមិ",
+    "field_commune": "ឃុំ/សង្កាត់",
+    "field_district": "ស្រុក/ខណ្ឌ",
+    "field_people_count": "មនុស្ស",
+    "field_nationality": "សញ្ជាតិ",
+    "field_ethnicity": "ជនជាតិ",
+    "field_evidence": "វត្ថុតាង",
+    "field_misc_note": "ផ្សេងៗ",
+    "field_admin_location": "ទីតាំង",
+    "field_admin_people": "មនុស្ស",
+    "field_admin_nationality": "សញ្ជាតិ",
+    "field_g21_location": "ទីតាំង",
+    "field_g21_foreign": "បរទេស",
+    "field_g23_location": "ទីតាំង",
+    "field_g21_total_fine": "ប្រាក់ពិន័យសរុប",
+    "field_g22_money": "ប្រាក់",
+    "field_g22_people": "មនុស្ស",
+    "field_g22_fine": "ពិន័យ",
+    "field_g23_fine": "ពិន័យ",
+    "field_ethnicity_location": "ជនជាតិ",
+    "field_ethnicity_road": "ជនជាតិ",
+    "field_casino_has": "មាន",
+    "field_casino_other": "សជណ",
+    "field_casino_none": "គ្មាន",
+    "field_suspicious_old": "ចាស់",
+    "field_suspicious_new": "ថ្មី",
+    "field_suspicious_location": "ទីតាំង",
+    "field_nationality_count_m": "ប (ប្រុស)",
+    "field_nationality_count_f": "ស (ស្រី)",
+    "field_admin_count_m": "ប (ប្រុស)",
+    "field_admin_count_f": "ស (ស្រី)",
+    "field_g22_count_m": "ប (ប្រុស)",
+    "field_g22_count_f": "ស (ស្រី)",
+    "field_admin_ethnicity": "ជនជាតិ",
+    "field_g22_nationality": "សញ្ជាតិ",
+    "field_g22_ethnicity": "ជនជាតិ",
+    "field_loc_voluntary": "ក្រុង/ស្រុក/ខណ្ឌ",
+    "field_loc_suppressed": "ក្រុង/ស្រុក/ខណ្ឌ",
+    "field_suppressed_count": "ចំនួន",
+    "field_action_court": "បញ្ជូនទៅតុលាការ",
+    "field_action_no_court": "អប់រំ/ធ្វើកិច្ចសន្យា",
+    "field_investigating_count": "កំពុងស្រាវជ្រាវ",
+    "field_total_locations": "សរុបទីតាំង",
+    "field_period_from": "រយៈពេលរបាយការណ៍ ចាប់ពី",
+    "field_period_to": "ដល់",
+    "field_report_period": "កាលបរិច្ឆេទ",
+    "field_voluntary_count": "ចំនួន",
+    "field_court_count": "បញ្ជូនទៅតុលាការ",
+    "field_no_court_count": "អប់រំ/ធ្វើកិច្ចសន្យា",
+    "ui_app_title": "Scam Online",
+    "ui_dashboard_subtitle": "ស្ថិតិទិន្នន័យ",
+    "ui_m_home": "ទំព័រដើម",
+    "ui_m_menu": "ម៉ឺនុយ",
+    "ui_m_import": "នាំចូល Excel",
+    "ui_m_template": "គំរូ Excel",
+    "ui_m_add": "បញ្ចូល",
+    "ui_m_report": "របាយការណ៍",
+    "ui_m_cards": "កាត",
+    "ui_m_table": "តារាង",
+    "ui_m_detail": "លម្អិត",
+    "ui_m_by_province": "តាមខេត្ត",
+    "ui_m_more": "ទៀត",
+    "ui_m_all": "ទាំងអស់",
+    "ui_m_general": "ព័ត៌មានទូទៅ",
+    "ui_m_nav_part1": "ត្រួតពិនិត្យ",
+    "ui_m_nav_part2": "បង្ក្រាប",
+    "ui_m_nav_part3": "ផាកពិន័យ",
+    "ui_m_dashboard": "ផ្ទាំងសង្ខេប",
+    "ui_m_provinces": "ខេត្ត",
+    "ui_m_by_province_title": "តាមខេត្ត",
+    "ui_m_ethnicity_title": "ជនជាតិ",
+    "ui_m_by_month": "តាមខែ",
+    "ui_m_recent": "ថ្មីៗ",
+    "ui_m_see_all": "មើលទាំងអស់",
+    "ui_m_list": "បញ្ជី",
+    "ui_storage_title": "ទំហំផ្ទុកទិន្នន័យ",
+    "ui_storage_used": "បានប្រើ",
+    "ui_storage_free": "នៅសល់",
+    "ui_storage_refresh": "គណនាឡើងវិញ",
+    "ui_storage_database": "មូលដ្ឋានទិន្នន័យ (scam.db)",
+    "ui_storage_uploads": "រូបភាព (uploads)",
+    "ui_storage_python": "Python (virtualenv + packages)",
+    "ui_storage_app": "កូដកម្មវិធី",
+    "ui_storage_backups": "ច្បាប់ចម្លង database (backup)",
+    "ui_storage_cache": "Cache (pip)",
+    "ui_storage_other": "ផ្សេងៗ (zip, ឯកសារក្នុង Home)",
+    "ui_m_male": "ប្រុស",
+    "ui_m_female": "ស្រី",
+    "ui_records_count": "ចំនួនកំណត់ត្រា",
+    "ui_open_section": "បើកមើលផ្នែក",
+    "ui_add_new": "បញ្ចូលទិន្នន័យ",
+    "ui_view_report": "មើលរបាយការណ៍",
+    "ui_report_suffix": "របាយការណ៍",
+    "ui_back": "ត្រឡប់",
+    "ui_save": "រក្សាទុក",
+    "ui_search": "ស្វែងរក",
+    "ui_search_placeholder": "ស្វែងរក...",
+    "ui_total": "សរុប",
+    "ui_total_records_unit": "កំណត់ត្រា",
+    "ui_col_no": "No",
+    "ui_col_action": "សកម្មភាព",
+    "ui_col_photo": "រូបភាព",
+    "ui_no_data": "មិនទាន់មានទិន្នន័យ",
+    "ui_by_province": "រាជធានី/ខេត្ត",
+    "ui_gender_male": "រួម",
+    "ui_gender_female": "ស",
+    "ui_select_placeholder": "-- ជ្រើសរើស --",
+    "ui_count_placeholder": "ចំនួន",
+    "ui_select_province_first": "-- ជ្រើសរើសមុនត្រូវជ្រើសខេត្ត --",
+    "ui_select_district_first": "-- ជ្រើសរើសមុនត្រូវជ្រើសស្រុក --",
+    "ui_select_commune_first": "-- ជ្រើសរើសមុនត្រូវជ្រើសឃុំ --",
+    "ui_g21_formula_hint": "គណនាស្វ័យប្រវត្តិ = មនុស្ស × ប្រាក់ (ផ្នែក ២-២)",
+    "ui_gender_male_hint": "ប្រុស",
+    "ui_gender_female_hint": "ស្រី",
+    "ui_category_group_unit": "ប្រភេទ",
+    "ui_category_nationality_unit": "សញ្ជាតិ",
+    "ui_category_people_unit": "នាក់",
+    "ui_photo_label": "រូបភាព / ឯកសារ",
+    "ui_photo_placeholder": "បញ្ចូលរូបភាព / PDF / Word",
+    "ui_photo_remove": "លុបឯកសារនេះ",
+    "ui_print_header_placeholder": "ក្បាលទំព័រ (Print Header)...",
+    "ui_print_note_placeholder": "កំណត់ចំណាំ (Print Note)...",
+    "ui_period_filter_label": "ត្រង់តាមកាលកំណត់",
+    "ui_period_last_month": "ខែមុន",
+    "ui_period_this_month": "ខែនេះ",
+    "ui_period_quarter": "ត្រីមាស",
+    "ui_period_half_year": "ឆមាស",
+    "ui_period_year": "ប្រចាំឆ្នាំ",
+    "ui_period_clear": "សម្អាត",
+    "ui_year_any": "ជ្រើសឆ្នាំ...",
+    "ui_fine_2pct_button": "+2%",
+    "ui_fine_2pct_hint": "បន្ថែម 2% ទៀតលើចំនួនក្នុងប្រអប់ប្រាក់នេះ",
+    "ui_extra_fine_placeholder": "ពិន័យបន្ថែម",
+    "ui_extra_fine_hint": "វាយចំនួន ហើយចុច ➕ ដើម្បីបូកបន្ថែមចូលប្រអប់ប្រាក់",
+    "ui_add_title_new": "បញ្ចូលទិន្នន័យថ្មី",
+    "ui_add_title_edit": "កែប្រែទិន្នន័យ",
+    "ui_confirm_delete": "លុបមែនទេ?",
+    "ui_saved_success": "រក្សាទុកបានជោគជ័យ!",
+    "ui_updated_success": "កែប្រែបានជោគជ័យ!",
+    "ui_deleted_success": "លុបបានជោគជ័យ!",
+    "ui_logo_heading": "Logo គម្រោង",
+    "ui_logo_upload_btn": "ដាក់ Logo ថ្មី",
+    "ui_logo_remove_btn": "លុប Logo",
+    "ui_chart_heading": "ការប្រៀបធៀបចំនួនកំណត់ត្រា",
+    "ui_recent_heading": "សកម្មភាពថ្មីៗ",
+    "ui_recent_empty": "មិនទាន់មានសកម្មភាពថ្មីៗទេ",
+    "ui_recent_by": "ដោយ",
+    "field_p2_action": "ចំណាត់ការ",
+    "part2_action_name": "ចំណាត់ការ",
+    "part2_field_occurrence_no": "កន្លែង"
+  },
+  "TOTAL_HIGHLIGHT_FIELDS": {
+    "part1": [
+      {
+        "field": "count_location",
+        "group_key": "group1"
+      },
+      {
+        "field": "target",
+        "group_key": "group2"
+      }
+    ],
+    "part2": [
+      {
+        "field": "occurrence_no",
+        "group_key": null
+      },
+      {
+        "field": "people_count",
+        "group_key": null,
+        "unit_label": "នាក់"
+      }
+    ],
+    "part3": [
+      {
+        "field": "occurrence_no",
+        "group_key": null
+      },
+      {
+        "field": "admin_location",
+        "group_key": null
+      },
+      {
+        "field": "g21_total_fine",
+        "group_key": null
+      },
+      {
+        "field": "admin_people",
+        "group_key": null,
+        "unit_label": "មនុស្ស(រដ្ឋបាល)"
+      },
+      {
+        "field": "g22_people",
+        "group_key": null,
+        "unit_label": "មនុស្ស(ស្នាក់នៅខុសច្បាប់)"
+      }
+    ]
+  },
+  "DASHBOARD_STAT_COLUMNS": {
+    "part3": [
+      [
+        "occurrence_no",
+        "admin_location"
+      ],
+      [
+        "g21_total_fine"
+      ],
+      [
+        "admin_people",
+        "g22_people"
+      ]
+    ],
+    "part4": [
+      [
+        "p4_voluntary",
+        "p4_suppressed"
+      ],
+      [
+        "p4_court",
+        "p4_no_court"
+      ]
+    ]
+  },
+  "OPTION_LIST_KEYS": {
+    "ethnicity_options": {
+      "label": "ជនជាតិ",
+      "fields": [
+        "ethnicity",
+        "ethnicity_location",
+        "ethnicity_road",
+        "admin_ethnicity",
+        "g22_ethnicity"
+      ]
+    },
+    "nationality_options": {
+      "label": "សញ្ជាតិ",
+      "fields": [
+        "nationality",
+        "admin_nationality",
+        "g22_nationality"
+      ]
+    },
+    "evidence_options": {
+      "label": "វត្ថុតាង",
+      "fields": [
+        "evidence"
+      ]
+    },
+    "people_options": {
+      "label": "មនុស្ស",
+      "fields": [
+        "people_count",
+        "admin_people",
+        "g22_people"
+      ]
+    },
+    "p2_action_options": {
+      "label": "ចំណាត់ការ (បង្ក្រាប)",
+      "fields": [
+        "p2_action"
+      ]
+    }
+  },
+  "DEFAULT_OPTION_LISTS": {
+    "ethnicity_options": [
+      "ចិន",
+      "វៀតណាម",
+      "ឥណ្ឌា",
+      "ម៉ាឡេស៊ី",
+      "មីយ៉ាន់ម៉ា",
+      "ថៃ",
+      "ហ្វីលីពីន",
+      "សឹង្ហបុរី",
+      "ឡាវ",
+      "បង់ក្លាដេស",
+      "អាមេរិក",
+      "បារាំង",
+      "អង់គ្លេស",
+      "អាល្លឺម៉ង",
+      "ឥណ្ឌូនេស៊ី",
+      "អ៊ុយក្រែន",
+      "កូរ៉េ",
+      "កាមេរ៉ូន",
+      "អេហ្សីប",
+      "ហូឡង់",
+      "រុស្សី",
+      "ម៉ុងហ្គោលី",
+      "អូស្ត្រាលី",
+      "ស្រីលង្កា",
+      "ជប៉ុន",
+      "នេប៉ាល់",
+      "កាណាដា",
+      "ស៊ុយអែត",
+      "អូទ្រីស",
+      "ញ៉ូវហ្សេលែន",
+      "ប៉ាគីស្ថាន",
+      "ហ្វាំងឡង់",
+      "តួកគី",
+      "កាហ្សាស្ថាន",
+      "អ៊ូហ្កាន់ដា",
+      "ស៊ីរ៉ី",
+      "អៀរឡង់",
+      "គ្មានអត្តសញ្ញាណ",
+      "អាហ្រិកខាងត្បូង",
+      "តៃវ៉ាន់",
+      "ហ្វីជី",
+      "ប៉ូឡូញ",
+      "នីហ្សេរីយ៉ា",
+      "ប៊ែលហ្សិក",
+      "បេទ្បារុស",
+      "ស្វីស"
+    ],
+    "nationality_options": [
+      "ខ្មែរ",
+      "ថៃ",
+      "វៀតណាម",
+      "ចិន",
+      "ឡាវ",
+      "ផ្សេងៗ"
+    ],
+    "evidence_options": [
+      "កុំព្យូទ័រ",
+      "Monitor",
+      "រថយន្ត",
+      "ទូរស័ព្ទ",
+      "ប្រាក់សុទ្ធ",
+      "ផ្សេងៗ"
+    ],
+    "people_options": [
+      "ប្រុស",
+      "ស្រី"
+    ],
+    "p2_action_options": [
+      "បន្តនិតិវិធី",
+      "អន្តោប្រវេសន៍",
+      "តុលាការ",
+      "អប់រំ",
+      "ស្នើសុំត្រឡប់ទៅប្រទេសកំណើតវិញ"
+    ]
+  },
+  "PEOPLE_TRIO_DEFINITIONS": {
+    "part2": [
+      {
+        "people": "people_count",
+        "nationality": "nationality",
+        "ethnicity": "ethnicity"
+      }
+    ],
+    "part3": [
+      {
+        "people": "admin_people",
+        "nationality": "admin_nationality",
+        "ethnicity": "admin_ethnicity"
+      },
+      {
+        "people": "g22_people",
+        "nationality": "g22_nationality",
+        "ethnicity": "g22_ethnicity"
+      }
+    ]
+  },
+  "PART2_INCIDENT_FIELDS": [
     "suspicious_location",
     "village",
-    "misc_note"
-   ]
+    "commune",
+    "district"
+  ],
+  "NATIONALITY_FROM_ETHNICITY": {
+    "part1": {
+      "nationality_location": "ethnicity_location",
+      "nationality_road": "ethnicity_road"
+    }
   },
-  "part3": {
-   "kpis": [
+  "PART_DASHBOARD_CONFIG": {
+    "part1": {
+      "kpis": [
+        "count_location",
+        "foreign_location",
+        "target"
+      ],
+      "bar": "foreign_location",
+      "month": "count_location",
+      "eth": [
+        "ethnicity_location",
+        "ethnicity_road"
+      ],
+      "text": [
+        "building",
+        "remark"
+      ]
+    },
+    "part2": {
+      "kpis": [
+        "occurrence_no",
+        "people_count"
+      ],
+      "bar": "people_count",
+      "month": "occurrence_no",
+      "eth": [
+        "ethnicity"
+      ],
+      "text": [
+        "suspicious_location",
+        "village",
+        "misc_note"
+      ]
+    },
+    "part3": {
+      "kpis": [
+        "g21_total_fine",
+        "admin_people",
+        "g22_people"
+      ],
+      "bar": "g21_total_fine",
+      "month": "g21_total_fine",
+      "eth": [
+        "admin_ethnicity",
+        "g22_ethnicity"
+      ],
+      "text": [
+        "misc_note",
+        "remark"
+      ]
+    }
+  },
+  "KHMER_MONTH_SHORT": [
+    "មករា",
+    "កុម្ភៈ",
+    "មីនា",
+    "មេសា",
+    "ឧសភា",
+    "មិថុនា",
+    "កក្កដា",
+    "សីហា",
+    "កញ្ញា",
+    "តុលា",
+    "វិច្ឆិកា",
+    "ធ្នូ"
+  ],
+  "STORAGE_CATEGORIES": [
+    "database",
+    "uploads",
+    "python",
+    "app",
+    "backups",
+    "cache",
+    "other"
+  ],
+  "FIELD_TO_OPTION_LIST": {
+    "ethnicity": "ethnicity_options",
+    "ethnicity_location": "ethnicity_options",
+    "ethnicity_road": "ethnicity_options",
+    "admin_ethnicity": "ethnicity_options",
+    "g22_ethnicity": "ethnicity_options",
+    "nationality": "nationality_options",
+    "admin_nationality": "nationality_options",
+    "g22_nationality": "nationality_options",
+    "evidence": "evidence_options",
+    "people_count": "people_options",
+    "admin_people": "people_options",
+    "g22_people": "people_options",
+    "p2_action": "p2_action_options"
+  },
+  "CURRENCY_FIELDS": [
+    "fine_amount",
     "g21_total_fine",
+    "g22_fine",
+    "g22_money",
+    "g23_fine"
+  ],
+  "NUMERIC_FIELDS": [
+    "admin_count_f",
+    "admin_count_m",
+    "admin_location",
+    "admin_nationality",
     "admin_people",
-    "g22_people"
-   ],
-   "bar": "g21_total_fine",
-   "month": "g21_total_fine",
-   "eth": [
-    "admin_ethnicity",
-    "g22_ethnicity"
-   ],
-   "text": [
-    "misc_note",
-    "remark"
-   ]
-  }
- },
- "KHMER_MONTH_SHORT": [
-  "មករា",
-  "កុម្ភៈ",
-  "មីនា",
-  "មេសា",
-  "ឧសភា",
-  "មិថុនា",
-  "កក្កដា",
-  "សីហា",
-  "កញ្ញា",
-  "តុលា",
-  "វិច្ឆិកា",
-  "ធ្នូ"
- ],
- "STORAGE_CATEGORIES": [
-  "database",
-  "uploads",
-  "python",
-  "app",
-  "backups",
-  "cache",
-  "other"
- ],
- "FIELD_TO_OPTION_LIST": {
-  "ethnicity": "ethnicity_options",
-  "ethnicity_location": "ethnicity_options",
-  "ethnicity_road": "ethnicity_options",
-  "admin_ethnicity": "ethnicity_options",
-  "g22_ethnicity": "ethnicity_options",
-  "nationality": "nationality_options",
-  "admin_nationality": "nationality_options",
-  "g22_nationality": "nationality_options",
-  "evidence": "evidence_options",
-  "people_count": "people_options",
-  "admin_people": "people_options",
-  "g22_people": "people_options"
- },
- "CURRENCY_FIELDS": [
-  "fine_amount",
-  "g21_total_fine",
-  "g22_fine",
-  "g22_money",
-  "g23_fine"
- ],
- "NUMERIC_FIELDS": [
-  "admin_count_f",
-  "admin_count_m",
-  "admin_location",
-  "admin_nationality",
-  "admin_people",
-  "casino_has",
-  "casino_none",
-  "casino_other",
-  "count_location",
-  "court_count",
-  "detained_location",
-  "detained_road",
-  "fine_amount",
-  "foreign_location",
-  "foreign_road",
-  "g21_location",
-  "g21_total_fine",
-  "g22_count_f",
-  "g22_count_m",
-  "g22_fine",
-  "g22_money",
-  "g22_nationality",
-  "g22_people",
-  "g23_fine",
-  "g23_location",
-  "investigating_count",
-  "nationality",
-  "nationality_count_f",
-  "nationality_count_m",
-  "no_court_count",
-  "occurrence_no",
-  "people_count",
-  "suppressed_count",
-  "target",
-  "total_locations",
-  "voluntary_count"
- ],
- "MULTI_ENTRY_FIELDS": [
-  "evidence"
- ],
- "WIDE_TEXTAREA_FIELDS": [
-  "action_court",
-  "action_no_court",
-  "loc_suppressed",
-  "loc_voluntary"
- ],
- "HIDDEN_TABLE_FIELDS": {
-  "part1": [
-   "remark"
+    "casino_has",
+    "casino_none",
+    "casino_other",
+    "count_location",
+    "court_count",
+    "detained_location",
+    "detained_road",
+    "fine_amount",
+    "foreign_location",
+    "foreign_road",
+    "g21_location",
+    "g21_total_fine",
+    "g22_count_f",
+    "g22_count_m",
+    "g22_fine",
+    "g22_money",
+    "g22_nationality",
+    "g22_people",
+    "g23_fine",
+    "g23_location",
+    "investigating_count",
+    "nationality",
+    "nationality_count_f",
+    "nationality_count_m",
+    "no_court_count",
+    "occurrence_no",
+    "people_count",
+    "suppressed_count",
+    "target",
+    "total_locations",
+    "voluntary_count"
   ],
-  "part2": [
-   "remark"
+  "MULTI_ENTRY_FIELDS": [
+    "evidence"
   ],
-  "part3": [
-   "remark"
+  "WIDE_TEXTAREA_FIELDS": [
+    "action_court",
+    "action_no_court",
+    "loc_suppressed",
+    "loc_voluntary"
   ],
-  "part4": [
-   "remark"
+  "HIDDEN_TABLE_FIELDS": {
+    "part1": [
+      "remark"
+    ],
+    "part2": [
+      "remark"
+    ],
+    "part3": [
+      "remark"
+    ],
+    "part4": [
+      "remark"
+    ]
+  },
+  "ETHNICITY_GENDER_FIELDS": {
+    "ethnicity": [
+      "nationality_count_m",
+      "nationality_count_f"
+    ],
+    "admin_ethnicity": [
+      "admin_count_m",
+      "admin_count_f"
+    ],
+    "g22_ethnicity": [
+      "g22_count_m",
+      "g22_count_f"
+    ],
+    "ethnicity_location": [
+      null,
+      null
+    ],
+    "ethnicity_road": [
+      null,
+      null
+    ]
+  },
+  "CHECKBOX_FIELDS": [
+    "p2_action"
   ]
- },
- "ETHNICITY_GENDER_FIELDS": {
-  "ethnicity": [
-   "nationality_count_m",
-   "nationality_count_f"
-  ],
-  "admin_ethnicity": [
-   "admin_count_m",
-   "admin_count_f"
-  ],
-  "g22_ethnicity": [
-   "g22_count_m",
-   "g22_count_f"
-  ],
-  "ethnicity_location": [
-   null,
-   null
-  ],
-  "ethnicity_road": [
-   null,
-   null
-  ]
- }
 }

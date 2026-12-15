@@ -48,7 +48,7 @@
                 <label for="photoInput" class="btn btn-sm btn-outline-secondary w-100" style="cursor:pointer;">
                     ➕ {{ labels.ui_photo_placeholder }}
                 </label>
-                <input type="file" id="photoInput" name="photo" accept="image/*" multiple
+                <input type="file" id="photoInput" name="photo" accept="image/*,.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple
                        class="visually-hidden" onchange="handleNewPhotos(this)">
                 <input type="hidden" name="existing_photos" id="existingPhotosField"
                        value="{{ (record.file_photo or '') if record else '' }}">
@@ -75,7 +75,7 @@
             {% for f in ungrouped_fields %}
             {% if f in MULTI_ENTRY_FIELDS %}
             <div class="col-md-4 col-12">
-                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <label class="form-label small fw-semibold mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</label>
                 <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
                     <input type="text" id="{{ f }}_name" class="form-control form-control-sm" list="{{ f }}_datalist"
                            placeholder="{{ labels.ui_select_placeholder }}" autocomplete="off" style="flex:1 1 140px; min-width:100px;">
@@ -93,7 +93,7 @@
             </div>
             {% elif f in ETHNICITY_GENDER_FIELDS %}
             <div class="col-md-5 col-12">
-                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }} (ប/ស)</label>
+                <label class="form-label small fw-semibold mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }} (ប/ស)</label>
                 <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
                     <select id="{{ f }}_name" class="form-select form-select-sm" style="flex:1 1 140px; min-width:100px;">
                         <option value="">{{ labels.ui_select_placeholder }}</option>
@@ -111,13 +111,13 @@
             </div>
             {% elif f in WIDE_TEXTAREA_FIELDS %}
             <div class="col-md-3 col-6">
-                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <label class="form-label small fw-semibold mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</label>
                 <textarea name="{{ f }}" class="form-control form-control-sm" rows="4"
                           placeholder="{{ 'ក្រុង... : ១០ទីតាំង&#10;ស្រុក... : ៣ទីតាំង' if f == 'loc_suppressed' else ('១. ០២នាក់&#10;២. ០១នាក់' if f in ('action_court', 'action_no_court') else '១. ...&#10;២. ...') }}">{{ record[f] if record else '' }}</textarea>
             </div>
             {% else %}
             <div class="col-md-2 col-6">
-                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <label class="form-label small fw-semibold mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</label>
                 {% if f == 'record_date' %}
                 <div class="input-group input-group-sm">
                     <input type="text" name="record_date" id="dateInText" class="form-control form-control-sm" placeholder="dd-mm-yyyy"
@@ -185,7 +185,7 @@
             {% for f in g.fields %}
             {% if f in MULTI_ENTRY_FIELDS %}
             <div class="col-md-4 col-12">
-                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <label class="form-label small fw-semibold mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</label>
                 <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
                     <input type="text" id="{{ f }}_name" class="form-control form-control-sm" list="{{ f }}_datalist"
                            placeholder="{{ labels.ui_select_placeholder }}" autocomplete="off" style="flex:1 1 140px; min-width:100px;">
@@ -203,7 +203,7 @@
             </div>
             {% elif f in ETHNICITY_GENDER_FIELDS %}
             <div class="col-md-5 col-12">
-                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }} (ប/ស)</label>
+                <label class="form-label small fw-semibold mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }} (ប/ស)</label>
                 <div class="d-flex flex-wrap gap-1 mb-1 align-items-center">
                     <select id="{{ f }}_name" class="form-select form-select-sm" style="flex:1 1 140px; min-width:100px;">
                         <option value="">{{ labels.ui_select_placeholder }}</option>
@@ -219,30 +219,42 @@
                 <div id="{{ f }}_list" class="d-flex flex-wrap gap-1 mb-1"></div>
                 <input type="hidden" name="{{ f }}" id="{{ f }}" value="{{ record[f] if record else '' }}">
             </div>
+            {% elif f in CHECKBOX_FIELDS %}
+            {% set cur_vals = ((record[f] or '') if record else '').split(',') | map('trim') | list %}
+            <div class="col-12">
+                <div class="d-flex flex-wrap gap-3 pt-1">
+                {% for opt in MULTI_ENTRY_OPTIONS[f] %}
+                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer; min-height:36px;">
+                        <input type="checkbox" class="form-check-input m-0" style="width:1.3em; height:1.3em;" name="{{ f }}" value="{{ opt }}" {{ 'checked' if opt in cur_vals }}>
+                        <span>{{ opt }}</span>
+                    </label>
+                {% endfor %}
+                </div>
+            </div>
             {% elif f == 'district' %}
             <div class="col m-full">
-                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <label class="form-label small fw-semibold mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</label>
                 <select name="district" id="districtSelect" class="form-select" style="height:48px;" onchange="onDistrictChange()">
                     <option value="">{{ labels.ui_select_province_first }}</option>
                 </select>
             </div>
             {% elif f == 'commune' %}
             <div class="col">
-                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <label class="form-label small fw-semibold mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</label>
                 <select name="commune" id="communeSelect" class="form-select" style="height:48px;" onchange="onCommuneChange()">
                     <option value="">{{ labels.ui_select_district_first }}</option>
                 </select>
             </div>
             {% elif f == 'village' %}
             <div class="col">
-                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <label class="form-label small fw-semibold mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</label>
                 <select name="village" id="villageSelect" class="form-select" style="height:48px;">
                     <option value="">{{ labels.ui_select_commune_first }}</option>
                 </select>
             </div>
             {% else %}
             <div class="col{{ ' m-full' if f in ('suspicious_location', 'building', 'misc_note') }}">
-                <label class="form-label small fw-semibold mb-1">{{ labels['field_' + f] }}</label>
+                <label class="form-label small fw-semibold mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</label>
                 <input type="text" name="{{ f }}" class="form-control" style="height:48px;" value="{{ record[f] if record else '' }}"
                        {% if f in ('people_count', 'nationality', 'admin_people', 'admin_nationality', 'g22_people', 'g22_nationality') %}oninput="updateTrioSummaryFor('{{ f }}')"{% endif %}>
             </div>
@@ -264,7 +276,7 @@
                     <div class="row g-2">
                         {% for f in sub.fields %}
                         <div class="col-12">
-                            <label class="form-label small mb-1">{{ labels['field_' + f] }}</label>
+                            <label class="form-label small mb-1">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</label>
                             {% if f == 'g21_total_fine' %}
                             <input type="text" name="g21_total_fine" id="g21_total_fine" class="form-control form-control-sm currency-input" readonly
                                    style="background:#EEF1F6;" value="{{ record.g21_total_fine if record else '' }}"
@@ -371,7 +383,7 @@ function renderPhotoGallery() {
     var gallery = document.getElementById('photoGallery');
     gallery.innerHTML = '';
     existingPhotoList().forEach(function(filename) {
-        gallery.appendChild(makePhotoThumb(UPLOAD_URL_PREFIX + filename, function() {
+        gallery.appendChild(makePhotoThumb(UPLOAD_URL_PREFIX + filename, filename, function() {
             var kept = existingPhotoList().filter(function(f) { return f !== filename; });
             document.getElementById('existingPhotosField').value = kept.join(', ');
             renderPhotoGallery();
@@ -379,7 +391,7 @@ function renderPhotoGallery() {
     });
     pendingNewFiles.forEach(function(file, idx) {
         var url = URL.createObjectURL(file);
-        gallery.appendChild(makePhotoThumb(url, function() {
+        gallery.appendChild(makePhotoThumb(url, file.name, function() {
             pendingNewFiles.splice(idx, 1);
             syncFileInput();
             renderPhotoGallery();
@@ -393,11 +405,27 @@ function renderPhotoGallery() {
     }
 }
 
-function makePhotoThumb(src, onRemove) {
+function docKind(name) {
+    var ext = (String(name).split('.').pop() || '').toLowerCase();
+    return ext === 'pdf' ? 'PDF' : (ext === 'doc' || ext === 'docx') ? 'Word' : '';
+}
+
+function makePhotoThumb(src, name, onRemove) {
     var wrap = document.createElement('div');
     wrap.style.position = 'relative';
     wrap.style.width = '70px';
     wrap.style.height = '70px';
+    var kind = docKind(name);
+    if (kind) {
+        var a = document.createElement('a');
+        a.href = src; a.target = '_blank'; a.rel = 'noopener'; a.title = name;
+        a.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;border-radius:6px;border:1px solid #ddd;text-decoration:none;font-size:.7rem;font-weight:600;background:' + (kind === 'PDF' ? '#FDECEA;color:#B3261E' : '#E8F0FE;color:#1A56B0');
+        a.innerHTML = '<span style="font-size:1.6rem;line-height:1">' + (kind === 'PDF' ? '📕' : '📘') + '</span>' + kind;
+        a.onclick = function(e) { e.stopPropagation(); };
+        wrap.appendChild(a);
+        wrap.appendChild(makeRemoveBtn(onRemove));
+        return wrap;
+    }
     var img = document.createElement('img');
     img.src = src;
     img.style.width = '100%';
@@ -409,6 +437,11 @@ function makePhotoThumb(src, onRemove) {
     img.title = '{{ labels.ui_photo_view or "" }}';
     img.onclick = function(e) { e.stopPropagation(); openPhotoLightbox(src); };
     wrap.appendChild(img);
+    wrap.appendChild(makeRemoveBtn(onRemove));
+    return wrap;
+}
+
+function makeRemoveBtn(onRemove) {
     var btn = document.createElement('span');
     btn.textContent = '✕';
     btn.title = '{{ labels.ui_photo_remove }}';
@@ -425,8 +458,7 @@ function makePhotoThumb(src, onRemove) {
     btn.style.textAlign = 'center';
     btn.style.cursor = 'pointer';
     btn.onclick = onRemove;
-    wrap.appendChild(btn);
-    return wrap;
+    return btn;
 }
 
 function openPhotoLightbox(src) {

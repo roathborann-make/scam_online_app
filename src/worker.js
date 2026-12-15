@@ -25,7 +25,10 @@ async function ensureSchema(db) {
     ['CREATE TABLE IF NOT EXISTS import_tmp (token TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)'],
     ['CREATE INDEX IF NOT EXISTS idx_record_part ON record(part, section)'],
     ...S.SITREP_SCHEMA.map((q) => [q]),
-    ['CREATE TABLE IF NOT EXISTS upload (name TEXT PRIMARY KEY, type TEXT, data BLOB NOT NULL, size INTEGER NOT NULL, created_at TEXT)']
+    ['CREATE TABLE IF NOT EXISTS upload (name TEXT PRIMARY KEY, type TEXT, data BLOB NOT NULL, size INTEGER NOT NULL, created_at TEXT)'],
+    // labels saved before photos could also be PDF/Word: move the old default wording to the new one
+    ["UPDATE label SET label_text = 'រូបភាព / ឯកសារ' WHERE field_key = 'ui_photo_label' AND label_text = 'រូបភាព'"],
+    ["UPDATE label SET label_text = 'បញ្ចូលរូបភាព / PDF / Word' WHERE field_key = 'ui_photo_placeholder' AND label_text = 'បញ្ចូលរូបភាព'"]
   ]);
   const existing = new Set((await db.all('PRAGMA table_info(record)')).map((r) => r.name));
   const missing = ['section', ...C.ALL_FIELDS, 'file_photo'].filter((c) => !existing.has(c));
@@ -132,13 +135,14 @@ async function render(ctx, name, vars = {}, endpoint = '', viewArgs = {}) {
   const multi = {};
   for (const f of C.MULTI_ENTRY_FIELDS) multi[f] = await ctx.optionList(C.FIELD_TO_OPTION_LIST[f]);
   for (const f of Object.keys(L.ETHNICITY_GENDER_FIELDS)) multi[f] = await ctx.optionList(C.FIELD_TO_OPTION_LIST[f]);
+  for (const f of C.CHECKBOX_FIELDS) multi[f] = await ctx.optionList(C.FIELD_TO_OPTION_LIST[f]);
   const flashes = ctx.session._flashes || [];
   if (flashes.length) { delete ctx.session._flashes; ctx.dirty = true; }
   const perm = ctx.session.permission;
   const g = {
     PARTS, PART_SECTIONS, FIELD_LABELS: C.FIELD_LABELS, PROVINCES: C.PROVINCES,
     labels: await ctx.labels(), app_logo: await ctx.setting('app_logo'), CURRENCY_FIELDS: C.CURRENCY_FIELDS,
-    MULTI_ENTRY_FIELDS: C.MULTI_ENTRY_FIELDS, MULTI_ENTRY_OPTIONS: multi, ETHNICITY_GENDER_FIELDS: L.ETHNICITY_GENDER_FIELDS,
+    MULTI_ENTRY_FIELDS: C.MULTI_ENTRY_FIELDS, CHECKBOX_FIELDS: C.CHECKBOX_FIELDS, MULTI_ENTRY_OPTIONS: multi, ETHNICITY_GENDER_FIELDS: L.ETHNICITY_GENDER_FIELDS,
     WIDE_TEXTAREA_FIELDS: C.WIDE_TEXTAREA_FIELDS, KHMER_MONTHS: C.KHMER_MONTHS, year_options: L.yearOptions(),
     OPTION_LIST_KEYS: C.OPTION_LIST_KEYS, UI_STRUCTURE_VERSION: C.UI_STRUCTURE_VERSION,
     storage: perm === 'Admin' || perm === 'Editor' ? await storageInfo(ctx) : null,
@@ -219,14 +223,27 @@ H.uploaded_file = async (ctx, a) => {
   loginRequired(ctx);
   const obj = await ctx.db.first('SELECT type, data FROM upload WHERE name = ?', [a.filename]);
   if (!obj) return new Response('Not found', { status: 404 });
-  return new Response(new Uint8Array(obj.data), { headers: { 'content-type': obj.type || guessType(a.filename), 'cache-control': 'private, max-age=604800' } });
+  // large files (PDF/Word) are kept in several rows: name, name#p1, name#p2, ...
+  const parts = [new Uint8Array(obj.data)];
+  for (const r of await ctx.db.all("SELECT name, data FROM upload WHERE name LIKE ? ESCAPE '\\' ORDER BY CAST(substr(name, ?) AS INTEGER)", [a.filename.replace(/[\\%_]/g, '\\$&') + '#p%', a.filename.length + 3])) parts.push(new Uint8Array(r.data));
+  const type = obj.type || guessType(a.filename);
+  const headers = { 'content-type': type, 'cache-control': 'private, max-age=604800' };
+  if (/word|officedocument/.test(type)) headers['content-disposition'] = `attachment; filename="${a.filename}"`;
+  return new Response(parts.length === 1 ? parts[0] : new Blob(parts), { headers });
 };
-const MAX_UPLOAD = 1900 * 1024; // D1 keeps each photo in one row (limit 2 MB); the browser shrinks photos first
+const CHUNK = 1900 * 1024; // D1 row limit is 2 MB; photos are shrunk in the browser, documents are split into rows
+const MAX_DOC = 15 * 1024 * 1024;
 async function putUpload(db, name, buf, type) {
-  if (buf.byteLength > MAX_UPLOAD) throw new HttpErr(413, 'រូបភាពធំពេក (លើស 1.9 MB)');
-  await db.run('INSERT OR REPLACE INTO upload (name, type, data, size, created_at) VALUES (?, ?, ?, ?, ?)', [name, type, buf, buf.byteLength, isoNow()]);
+  if (buf.byteLength > MAX_DOC) throw new HttpErr(413, 'ឯកសារធំពេក (លើស 15 MB)');
+  const stmts = [];
+  for (let i = 0, off = 0; off < buf.byteLength || i === 0; i++, off += CHUNK) {
+    const part = buf.slice(off, off + CHUNK);
+    stmts.push(['INSERT OR REPLACE INTO upload (name, type, data, size, created_at) VALUES (?, ?, ?, ?, ?)', [i ? `${name}#p${i}` : name, type, part, part.byteLength, isoNow()]]);
+  }
+  for (const [q, args] of stmts) await db.run(q, args);
 }
-const guessType = (n) => ({ png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' }[(n.split('.').pop() || '').toLowerCase()] || 'image/jpeg');
+const DOC_TYPES = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
+const guessType = (n) => ({ png: 'image/png', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp', ...DOC_TYPES }[(n.split('.').pop() || '').toLowerCase()] || 'image/jpeg');
 
 H.storage_refresh = async (ctx) => {
   loginRequired(ctx);
@@ -370,11 +387,12 @@ async function savePhotos(ctx, files, seedName, existingCsv = '') {
   for (const file of files) {
     if (!file || typeof file === 'string' || !file.name) { i++; continue; }
     const ext = file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : '';
-    if (!['png', 'jpg', 'jpeg', 'gif', 'bmp'].includes(ext)) { i++; continue; }
+    if (!['png', 'jpg', 'jpeg', 'gif', 'bmp', 'webp', ...Object.keys(DOC_TYPES)].includes(ext)) { i++; continue; }
+    const outExt = DOC_TYPES[ext] ? ext : 'jpg';
     const safeName = secureFilename(seedName ? `${seedName}_${i}` : 'unknown') || 'unknown';
-    let name = `${safeName}_${Math.floor(Date.now() / 1000)}.jpg`;
-    if (newNames.includes(name) || await ctx.db.first('SELECT 1 FROM upload WHERE name = ?', [name])) name = `${safeName}_${Math.floor(Date.now() / 1000)}_${crypto.randomUUID().slice(0, 6)}.jpg`;
-    await putUpload(ctx.db, name, await file.arrayBuffer(), file.type || 'image/jpeg');
+    let name = `${safeName}_${Math.floor(Date.now() / 1000)}.${outExt}`;
+    if (newNames.includes(name) || await ctx.db.first('SELECT 1 FROM upload WHERE name = ?', [name])) name = `${safeName}_${Math.floor(Date.now() / 1000)}_${crypto.randomUUID().slice(0, 6)}.${outExt}`;
+    await putUpload(ctx.db, name, await file.arrayBuffer(), DOC_TYPES[ext] || file.type || 'image/jpeg');
     newNames.push(name);
     i++;
   }
@@ -384,7 +402,7 @@ async function savePhotos(ctx, files, seedName, existingCsv = '') {
 
 async function readValues(ctx, fields) {
   const values = {};
-  for (const f of fields) values[f] = (await ctx.f(f)).trim();
+  for (const f of fields) values[f] = L.CHECKBOX_FIELDS.has(f) ? (await ctx.form()).getAll(f).map((x) => String(x).trim()).filter(Boolean).join(', ') : (await ctx.f(f)).trim();
   for (const cf of C.CURRENCY_FIELDS) if (cf in values) values[cf] = values[cf].replace(/,/g, '');
   return values;
 }
@@ -488,7 +506,7 @@ H.part_dashboard = async (ctx, a) => {
   const kpiLabel = (f) => {
     const h = hl[f] || {};
     if (h.unit_label) return h.unit_label;
-    const base = labels[`field_${f}`] ?? f;
+    const base = L.fieldLabel(labels, a.part_code, f);
     if (h.group_key) return L.shortGroupLabel(labels[`${a.part_code}_${h.group_key}_name`] ?? '').slice(1, -1) + ' · ' + base;
     return base;
   };
@@ -591,7 +609,7 @@ H.export_summary_excel = async (ctx, a) => {
   titleRows(ctx, rows, styles);
   const headers = ['No'];
   if (a.part_code === 'part4') headers.push(labels.field_report_period ?? 'កាលបរិច្ឆេទ');
-  headers.push('រាជធានី/ខេត្ត', ...agg.summary_fields.map((f) => labels[`field_${f}`] ?? f));
+  headers.push('រាជធានី/ខេត្ត', ...agg.summary_fields.map((f) => L.fieldLabel(labels, a.part_code, f)));
   styles[rows.length] = 1; rows.push(headers);
   agg.summary_rows.forEach((r, i) => {
     const row = [i + 1];
@@ -660,14 +678,14 @@ async function exportPrint(ctx, a, summary) {
   if (summary) {
     const agg = await L.buildSummary(ctx.db, labels, a.part_code, a.section_key, fields, q, dateFrom, dateTo);
     const sf = agg.summary_fields;
-    cols = ['No', 'ខេត្ត', ...sf.map((f) => labels[`field_${f}`] ?? f)];
+    cols = ['No', 'ខេត្ត', ...sf.map((f) => L.fieldLabel(labels, a.part_code, f))];
     groupPlan = section.groups ? [[null, 2], ...L.buildGroupHeaderPlan(a.part_code, section, sf)] : null;
     totalRow = [['សរុប / TOTAL', 2], ...sf.map((f) => { const v = agg.numeric_fields.includes(f) ? agg.grand_total[f] || 0 : 0; return [v ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(v) : String(v)) : '', 1]; })];
     bodyRows = agg.summary_rows.map((r, i) => [String(i + 1), r.province, ...sf.map((f) => (agg.numeric_fields.includes(f) ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(r[`sum_${f}`]) : r[`sum_${f}`] || '') : L.isEth(f) ? L.genderDisplay(r[`text_${f}`]) || '' : r[`text_${f}`] || ''))]);
     count = agg.total_count;
   } else {
     const rows = await L.queryRows(ctx.db, a.part_code, a.section_key, fields, q, dateFrom, dateTo, province);
-    cols = ['No', ...fields.map((f) => labels[`field_${f}`] ?? f)];
+    cols = ['No', ...fields.map((f) => L.fieldLabel(labels, a.part_code, f))];
     groupPlan = section.groups ? [[null, 1], ...L.buildGroupHeaderPlan(a.part_code, section, fields)] : null;
     const totals = Object.fromEntries(fields.filter((f) => L.NUMERIC_FIELDS.has(f)).map((f) => [f, rows.reduce((s, r) => s + L.fieldNumericValue(r[f], f), 0)]));
     totalRow = [['សរុប / TOTAL', 2], ...fields.slice(1).map((f) => [totals[f] ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(totals[f]) : String(totals[f])) : '', 1])];
@@ -722,7 +740,7 @@ H.label_settings = async (ctx) => {
     for (const s of PART_SECTIONS[code] || []) {
       sectionKeys.push(`${code}_section_name`);
       for (const g of s.groups || []) { groupKeys.push(`${code}_${g.key}_name`); for (const sub of g.subgroups || []) groupKeys.push(`${code}_${g.key}_${sub.key}_name`); }
-      for (const f of s.fields) if (!seen.includes(`field_${f}`)) seen.push(`field_${f}`);
+      for (const f of s.fields) { const k = `${code}_field_${f}` in C.DEFAULT_LABELS ? `${code}_field_${f}` : `field_${f}`; if (!seen.includes(k)) seen.push(k); }
     }
     return { code, part_name_key: `${code}_name`, part_name_value: labels[`${code}_name`], section_keys: [...new Set(sectionKeys)], group_keys: groupKeys, field_keys: seen };
   });
