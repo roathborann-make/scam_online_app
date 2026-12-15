@@ -32,7 +32,12 @@ export const isEth = (f) => Object.prototype.hasOwnProperty.call(ETHNICITY_GENDE
 
 export function tableFields(partCode, fields) {
   const hidden = HIDDEN_TABLE_FIELDS[partCode] || new Set();
-  return fields.filter((f) => !hidden.has(f));
+  const out = fields.filter((f) => !hidden.has(f));
+  // tables read the address from small to large (ភូមិ → ឃុំ/សង្កាត់ → ស្រុក/ខណ្ឌ); the form keeps the cascade order
+  const addr = ['district', 'commune', 'village'];
+  const idx = addr.map((f) => out.indexOf(f));
+  if (idx.every((i) => i >= 0)) { const slots = [...idx].sort((x, y) => x - y); ['village', 'commune', 'district'].forEach((f, k) => { out[slots[k]] = f; }); }
+  return out;
 }
 
 export function partOr404(code) { return PARTS[code] || null; }
