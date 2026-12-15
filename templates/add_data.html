@@ -207,7 +207,8 @@ img.doc-body { object-fit:contain; cursor:zoom-in; background:#f4f4f4; }
     {# Part 2: actions are chosen per nationality line in the box above #}
     {% elif part.code == 'part2' and g.key == 'nationality_info' %}
     <div class="card p-3 mb-2 m-sec" style="border-left: 4px solid {{ part.color }}; --pc:{{ part.color }};">
-        <div class="fw-bold mb-1 m-sec-title" style="color: {{ part.color }}; font-size:0.85rem;">{{ labels[part.code + '_' + g.key + '_name'] }} · {{ labels.part2_action_name }}</div>
+        <div class="fw-bold mb-1 m-sec-title" style="color: {{ part.color }}; font-size:0.85rem;">{{ labels.part2_action_name }}</div>
+        <div class="small text-muted mb-2">ជ្រើសចំណាត់ការ ហើយបញ្ចូលជនជាតិ និងចំនួនមនុស្ស បើមាន។ ចំណាត់ការលើទីតាំង (គ្មានមនុស្ស) អាចទុកជនជាតិ និងចំនួនទទេបាន។</div>
         <div class="d-flex flex-wrap gap-2 align-items-end p2box">
             <label class="small p2full">{{ labels.field_ethnicity }}
                 <select id="p2Nat" class="form-select form-select-sm" style="min-width:160px;"><option value="">{{ labels.ui_select_placeholder }}</option>{% if 'ខ្មែរ' not in MULTI_ENTRY_OPTIONS['ethnicity'] %}<option value="ខ្មែរ">ខ្មែរ</option>{% endif %}{% for o in MULTI_ENTRY_OPTIONS['ethnicity'] %}<option value="{{ o }}">{{ o }}</option>{% endfor %}</select></label>
@@ -761,8 +762,8 @@ var p2Lines = [];
 (function () {
     var raw = document.getElementById('p2_detail').value;
     raw.split(',').forEach(function (c) {
-        var m = /^\s*(.+?)=(\d+)\/(\d+)(?:@(.*))?\s*$/.exec(c);
-        if (m) p2Lines.push({ nat: m[1].trim(), t: +m[2], f: +m[3], act: (m[4] || '').trim() });
+        var m = /^\s*(.*?)=(\d+)\/(\d+)(?:@(.*))?\s*$/.exec(c);
+        if (m && (m[1].trim() || (m[4] || '').trim())) p2Lines.push({ nat: m[1].trim(), t: +m[2], f: +m[3], act: (m[4] || '').trim() });
     });
     if (!p2Lines.length) { // older record: start from its ethnicity, action still to choose
         document.getElementById('p2_old_eth').value.split(',').forEach(function (c) {
@@ -776,9 +777,10 @@ function p2Esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { 
 function p2Add() {
     var nat = document.getElementById('p2Nat').value, t = parseInt(document.getElementById('p2T').value, 10) || 0,
         f = parseInt(document.getElementById('p2F').value, 10) || 0, act = document.getElementById('p2Act').value, err = document.getElementById('p2Err');
-    if (!nat || !t) { err.textContent = '⚠️ សូមជ្រើសជនជាតិ និងវាយចំនួនរួម'; return; }
-    if (f > t) { err.textContent = '⚠️ ចំនួនស្រីលើសចំនួនរួម'; return; }
     if (!act) { err.textContent = '⚠️ សូមជ្រើសចំណាត់ការ'; return; }
+    if (nat && !t) { err.textContent = '⚠️ សូមវាយចំនួនមនុស្ស (រួម) សម្រាប់ជនជាតិ ' + nat; return; }
+    if (!nat && (t || f)) { err.textContent = '⚠️ សូមជ្រើសជនជាតិ សម្រាប់ចំនួនមនុស្ស'; return; }
+    if (f > t) { err.textContent = '⚠️ ចំនួនស្រីលើសចំនួនរួម'; return; }
     err.textContent = '';
     var same = p2Lines.filter(function (l) { return l.nat === nat && l.act === act; })[0];
     if (same) { same.t += t; same.f += f; } else p2Lines.push({ nat: nat, t: t, f: f, act: act });
@@ -794,24 +796,25 @@ function p2Render() {
     p2Lines.forEach(function (l, i) {
         st += l.t; sf += l.f;
         var opts = '<option value="">— មិនបានបញ្ជាក់ —</option>' + acts.map(function (a) { return '<option' + (a === l.act ? ' selected' : '') + '>' + p2Esc(a) + '</option>'; }).join('');
-        html += '<tr><td>' + p2Esc(l.nat) + '</td><td class="text-center">' + l.t + '</td><td class="text-center">' + (l.f || '') + '</td>' +
+        var natLabel = l.nat ? p2Esc(l.nat) : '<span class="text-muted">🏠 លើទីតាំង</span>';
+        html += '<tr><td>' + natLabel + '</td><td class="text-center">' + (l.t || '') + '</td><td class="text-center">' + (l.f || '') + '</td>' +
             '<td><select class="form-select form-select-sm' + (l.act ? '' : ' border-warning') + '" onchange="p2SetAct(' + i + ', this.value)">' + opts + '</select></td>' +
             '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger py-0" aria-label="លុប" onclick="p2Remove(' + i + ')">✕</button></td></tr>';
         if (l.act) { var a = byAct[l.act] || (byAct[l.act] = [0, 0]); a[0] += l.t; a[1] += l.f; }
-        var n = byNat[l.nat] || (byNat[l.nat] = [0, 0]); n[0] += l.t; n[1] += l.f;
+        if (l.nat) { var n = byNat[l.nat] || (byNat[l.nat] = [0, 0]); n[0] += l.t; n[1] += l.f; }
     });
     document.getElementById('p2Rows').innerHTML = html || '<tr><td colspan="5" class="text-muted text-center">—</td></tr>';
     document.getElementById('p2Cards').innerHTML = p2Lines.map(function (l, i) {
         var opts = '<option value="">— មិនបានបញ្ជាក់ —</option>' + acts.map(function (a) { return '<option' + (a === l.act ? ' selected' : '') + '>' + p2Esc(a) + '</option>'; }).join('');
-        return '<div class="p2card"><div style="flex:1;min-width:0"><div class="fw-semibold">' + p2Esc(l.nat) + ' <b style="color:#0B2E4F">' + l.t + '</b>' + (l.f ? ' <span style="color:#7A2333;font-size:.85rem">(ស ' + l.f + ')</span>' : '') + '</div>' +
+        return '<div class="p2card"><div style="flex:1;min-width:0"><div class="fw-semibold">' + (l.nat ? p2Esc(l.nat) + ' <b style="color:#0B2E4F">' + l.t + '</b>' : '<span class="text-muted">🏠 លើទីតាំង</span>') + (l.f ? ' <span style="color:#7A2333;font-size:.85rem">(ស ' + l.f + ')</span>' : '') + '</div>' +
             '<select class="form-select form-select-sm mt-1' + (l.act ? '' : ' border-warning') + '" onchange="p2SetAct(' + i + ', this.value)">' + opts + '</select></div>' +
             '<button type="button" class="btn btn-outline-danger" style="width:40px;height:40px" aria-label="លុប" onclick="p2Remove(' + i + ')">✕</button></div>';
     }).join('');
     document.getElementById('p2SumT').textContent = st;
     document.getElementById('p2SumF').textContent = sf;
-    var fmt = function (o) { return Object.keys(o).map(function (k) { return k + ' ' + o[k][0] + (o[k][1] ? '(' + o[k][1] + ')' : ''); }).join(' · '); };
+    var fmt = function (o) { return Object.keys(o).map(function (k) { return k + (o[k][0] ? ' ' + o[k][0] : '') + (o[k][1] ? '(' + o[k][1] + ')' : ''); }).join(' · '); };
     document.getElementById('p2SumAct').textContent = fmt(byAct);
-    document.getElementById('p2Summary').textContent = p2Lines.length ? 'មនុស្ស ' + st + ' · សញ្ជាតិ ' + Object.keys(byNat).length + ' — ' + fmt(byNat) : '';
+    document.getElementById('p2Summary').textContent = st ? 'មនុស្ស ' + st + ' · សញ្ជាតិ ' + Object.keys(byNat).length + ' — ' + fmt(byNat) : '';
     document.getElementById('p2_detail').value = p2Lines.map(function (l) { return l.nat.replace(/[=,\/@]/g, ' ') + '=' + l.t + '/' + l.f + '@' + l.act.replace(/[=,\/@]/g, ' '); }).join(', ');
 }
 {% endif %}

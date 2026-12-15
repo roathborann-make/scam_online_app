@@ -13,12 +13,12 @@ const clean = (s) => String(s || '').replace(/[=,/@]/g, ' ').trim();
 export function parseDetail(text) {
   const out = [];
   for (const chunk of String(text || '').split(',')) {
-    const m = /^\s*(.+?)=(\d+)\/(\d+)(?:@(.*))?\s*$/.exec(chunk);
-    if (m) out.push({ nat: m[1].trim(), t: +m[2], f: +m[3], act: (m[4] || '').trim() });
+    const m = /^\s*(.*?)=(\d+)\/(\d+)(?:@(.*))?\s*$/.exec(chunk);
+    if (m && (m[1].trim() || (m[4] || '').trim())) out.push({ nat: m[1].trim(), t: +m[2], f: +m[3], act: (m[4] || '').trim() });
   }
   return out;
 }
-export const formatDetail = (lines) => lines.filter((l) => l.nat && (l.t || l.f)).map((l) => `${clean(l.nat)}=${l.t}/${l.f}@${clean(l.act)}`).join(', ');
+export const formatDetail = (lines) => lines.filter((l) => (l.nat && (l.t || l.f)) || (!l.nat && l.act)).map((l) => `${clean(l.nat)}=${l.t}/${l.f}@${clean(l.act)}`).join(', ');
 
 function pairs(text) { // "name=t/f, ..." (ethnicity / action format)
   const out = [];
@@ -40,10 +40,10 @@ export function derivePart2(values) {
   const lines = parseDetail(values.p2_detail);
   values.p2_detail = formatDetail(lines);
   if (!lines.length) return values;
-  values.ethnicity = mergeTo(lines, 'nat');
+  if (lines.some((l) => l.nat)) values.ethnicity = mergeTo(lines, 'nat');
   if (lines.some((l) => l.act)) values.p2_action = mergeTo(lines, 'act');
-  values.people_count = String(lines.reduce((s, l) => s + l.t, 0));
-  values.nationality = String(new Set(lines.map((l) => l.nat)).size);
+  if (lines.some((l) => l.nat)) values.people_count = String(lines.reduce((s, l) => s + l.t, 0));
+  values.nationality = String(new Set(lines.filter((l) => l.nat).map((l) => l.nat)).size);
   return values;
 }
 
@@ -77,9 +77,10 @@ export function dailyReport(records, actOptions) {
     const lines = linesOf(r);
     const nat = {};
     for (const l of lines) {
+      seenAct.add(l.act);
+      if (!l.nat) continue;
       const e = nat[l.nat] || (nat[l.nat] = [0, 0]); e[0] += l.t; e[1] += l.f;
       natTot.set(l.nat, (natTot.get(l.nat) || 0) + l.t);
-      seenAct.add(l.act);
     }
     return { r, lines, nat, acts: [...new Set(lines.map((l) => l.act))], places: placesOf(r), t: lines.reduce((s, l) => s + l.t, 0), f: lines.reduce((s, l) => s + l.f, 0) };
   });
@@ -93,7 +94,7 @@ export function dailyReport(records, actOptions) {
   const nats = orderBy(natTot);
   const acts = actionsList(actOptions, seenAct);
   const cross = Object.fromEntries(acts.map((a) => [a, { t: 0, f: 0, nat: Object.fromEntries(nats.map((n) => [n, [0, 0]])) }]));
-  for (const x of rows) for (const l of x.lines) { const c = cross[l.act]; c.t += l.t; c.f += l.f; c.nat[l.nat][0] += l.t; c.nat[l.nat][1] += l.f; }
+  for (const x of rows) for (const l of x.lines) { const c = cross[l.act]; if (!l.nat) continue; c.t += l.t; c.f += l.f; c.nat[l.nat][0] += l.t; c.nat[l.nat][1] += l.f; }
   const total = { places: 0, t: 0, f: 0, nat: Object.fromEntries(nats.map((n) => [n, [0, 0]])) };
   for (const x of rows) { total.places += x.places; total.t += x.t; total.f += x.f; for (const n of nats) if (x.nat[n]) { total.nat[n][0] += x.nat[n][0]; total.nat[n][1] += x.nat[n][1]; } }
   const groups = [];
@@ -114,7 +115,7 @@ export function monthlyReport(records, year, history, actOptions, provinceOrder)
   const cell = () => ({ places: 0, t: 0, nat: {}, act: {} });
   const by = Object.fromEntries(periods.map((p) => [p.key, cell()]));
   const prov = {}, natTot = new Map(), seenAct = new Set();
-  const add = (c, nat, act, t) => { c.t += t; c.nat[nat] = (c.nat[nat] || 0) + t; const a = c.act[act] || (c.act[act] = { t: 0, nat: {} }); a.t += t; a.nat[nat] = (a.nat[nat] || 0) + t; natTot.set(nat, (natTot.get(nat) || 0) + t); seenAct.add(act); };
+  const add = (c, nat, act, t) => { if (!nat) { seenAct.add(act); if (!c.act[act]) c.act[act] = { t: 0, nat: {} }; return; } c.t += t; c.nat[nat] = (c.nat[nat] || 0) + t; const a = c.act[act] || (c.act[act] = { t: 0, nat: {} }); a.t += t; a.nat[nat] = (a.nat[nat] || 0) + t; natTot.set(nat, (natTot.get(nat) || 0) + t); seenAct.add(act); };
   for (const p of periods.filter((x) => x.manual)) {
     const h = history[p.year] || {};
     by[p.key].places = toInt(h.places);
@@ -161,6 +162,7 @@ export function annexReport(records, actOptions) {
     months.set(key, m);
     m.places += placesOf(r);
     for (const l of linesOf(r)) {
+      if (!l.nat) { seenAct.add(l.act); continue; }
       const a = (m.nat[l.nat] || (m.nat[l.nat] = {})); a[l.act] = (a[l.act] || 0) + l.t;
       const b = (tot[l.nat] || (tot[l.nat] = {})); b[l.act] = (b[l.act] || 0) + l.t;
       natTot.set(l.nat, (natTot.get(l.nat) || 0) + l.t); seenAct.add(l.act);
