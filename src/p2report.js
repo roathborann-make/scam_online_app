@@ -96,7 +96,11 @@ export function dailyReport(records, actOptions) {
   for (const x of rows) for (const l of x.lines) { const c = cross[l.act]; c.t += l.t; c.f += l.f; c.nat[l.nat][0] += l.t; c.nat[l.nat][1] += l.f; }
   const total = { places: 0, t: 0, f: 0, nat: Object.fromEntries(nats.map((n) => [n, [0, 0]])) };
   for (const x of rows) { total.places += x.places; total.t += x.t; total.f += x.f; for (const n of nats) if (x.nat[n]) { total.nat[n][0] += x.nat[n][0]; total.nat[n][1] += x.nat[n][1]; } }
-  return { rows, nats, acts, cross, total };
+  const groups = [];
+  for (const x of rows) { if (x.no !== '' || !groups.length) groups.push({ no: x.no, province: x.r.province, rows: [] }); groups[groups.length - 1].rows.push(x); }
+  for (const x of rows) x.natList = nats.filter((n) => x.nat[n] && x.nat[n][0]).map((n) => ({ n, t: x.nat[n][0], f: x.nat[n][1] }));
+  for (const a of acts) cross[a].natText = nats.filter((n) => cross[a].nat[n][0]).map((n) => `${n} ${cross[a].nat[n][0]}${cross[a].nat[n][1] ? `(${cross[a].nat[n][1]})` : ''}`).join(' · ');
+  return { rows, nats, acts, cross, total, groups };
 }
 
 /* ---------- ② by month / year ---------- */
@@ -137,7 +141,12 @@ export function monthlyReport(records, year, history, actOptions, provinceOrder)
     .map((x) => ({ ...x, total: x.vals.reduce((a, b) => a + b, 0) }))
     .sort((a, b) => b.total - a.total || provinceOrder.indexOf(a.name) - provinceOrder.indexOf(b.name));
   const provTotals = provPeriods.map((_, i) => provRows.reduce((t, r) => t + r.vals[i], 0));
-  return { periods, by, nats, acts, provPeriods, provRows, provTotals, provTotal: provTotals.reduce((a, b) => a + b, 0) };
+  // phone view: one list per action ('' = all), bars scaled to the largest month
+  const view = (pick) => { const list = periods.map((p) => { const c = pick(by[p.key]) || { t: 0, nat: {} }; return { label: p.manual ? `${p.year} ✎` : p.label, t: c.t, top: Object.entries(c.nat || {}).filter(([, v]) => v).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([n, v]) => ({ n, v })) }; }); const mx = Math.max(1, ...list.map((x) => x.t)); list.forEach((x) => { x.pct = Math.round((100 * x.t) / mx); }); return list; };
+  const views = [{ name: 'ទាំងអស់', list: view((c) => c) }, ...acts.map((a) => ({ name: a, list: view((c) => c.act[a]) }))];
+  const pmax = Math.max(1, ...provRows.map((r) => r.total));
+  provRows.forEach((r) => { r.pct = Math.round((100 * r.total) / pmax); });
+  return { periods, by, nats, acts, provPeriods, provRows, provTotals, provTotal: provTotals.reduce((a, b) => a + b, 0), views, totalT: periods.reduce((s, p) => s + by[p.key].t, 0), totalPlaces: periods.reduce((s, p) => s + by[p.key].places, 0), natCount: nats.length };
 }
 
 /* ---------- ③ annex by nationality ---------- */

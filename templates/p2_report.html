@@ -1,5 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ labels.part2_name }} — របាយការណ៍ - Scam Online{% endblock %}
+{% block mobile_nav %}
+<nav class="m-flex no-print" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:1030;background:#fff;border-top:1px solid #DDE3EA;padding:10px 12px 14px;gap:10px;">
+  <a class="btn btn-outline-success fw-bold flex-fill" style="height:46px;display:flex;align-items:center;justify-content:center;" href="{{ request.path }}?date_from={{ date_from }}&date_to={{ date_to }}&year={{ year }}&province={{ province | urlencode }}&xlsx=1">⬇ Excel</a>
+  <a class="btn btn-danger fw-bold flex-fill" style="height:46px;display:flex;align-items:center;justify-content:center;" target="_blank" href="{{ request.path }}?date_from={{ date_from }}&date_to={{ date_to }}&year={{ year }}&province={{ province | urlencode }}&print=1">🖨 PDF ផ្លូវការ</a>
+</nav>
+{% endblock %}
 {% block content %}
 <style>
 .p2tabs a { text-decoration:none; padding:7px 14px; border-radius:8px; font-size:.9rem; color:#0B2E4F; border:1px solid #C9D6E3; background:#fff; }
@@ -18,15 +24,27 @@
 .p2chip { background:#E7F0FA; color:#0B4A85; border-radius:10px; padding:1px 8px; font-size:.75rem; display:inline-block; margin:1px; }
 .p2acts button { border:1px solid #9FB3C8; background:#fff; color:#0B2E4F; border-radius:16px; padding:4px 12px; font-size:.85rem; font-weight:600; }
 .p2acts button.on { background:#0B2E4F; color:#fff; border-color:#0B2E4F; }
+.mt3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:10px; }
+.mt3 div { background:#fff; border-radius:12px; padding:8px; text-align:center; font-size:.75rem; color:#5B6B7B; }
+.mt3 b { display:block; font-size:1.35rem; color:#0B2E4F; }
+.mcard { background:#fff; border-radius:14px; padding:12px; margin-bottom:10px; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+.mrow { border-top:1px solid #EEF1F4; padding:8px 0; }
+.mchip { background:#F1F4F8; border-radius:12px; padding:1px 8px; font-size:.75rem; display:inline-block; margin:1px; white-space:nowrap; }
+.mchip.y { background:#FFF2CC; color:#5B4A00; }
+.mbar { flex:1; height:8px; background:#EEF1F4; border-radius:4px; overflow:hidden; } .mbar i { display:block; height:100%; background:#145DA0; }
+.mbar.g i { background:#E0A800; }
+.m-only .p2acts { flex-wrap:nowrap !important; overflow-x:auto; }
+.m-only .p2acts button { white-space:nowrap; }
+@media (max-width: 767.98px) { body { padding-bottom: 80px; } .p2tabs a { flex:1; text-align:center; padding:9px 4px; } .p2tabs { width:100%; } }
 @media print { .p2wrap { max-height:none; overflow:visible; border:0; } .p2t { font-size:7pt; } .p2t th, .p2t td { padding:1px 3px; } @page { size: A4 landscape; margin: 8mm; } }
 </style>
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2 no-print">
     <div class="p2tabs d-flex gap-1 flex-wrap">
-        <a href="{{ url_for('p2_report', kind='daily') }}" class="{{ 'on' if kind == 'daily' }}">① តាមកាលបរិច្ឆេទ</a>
-        <a href="{{ url_for('p2_report', kind='monthly') }}" class="{{ 'on' if kind == 'monthly' }}">② សរុបតាមខែ / ឆ្នាំ</a>
-        <a href="{{ url_for('p2_report', kind='annex') }}" class="{{ 'on' if kind == 'annex' }}">③ ឧបសម្ព័ន្ធ តាមសញ្ជាតិ</a>
-        {% if session.get('permission') == 'Admin' %}<a href="{{ url_for('p2_history') }}">✎ លេខឆ្នាំចាស់</a>{% endif %}
+        <a href="{{ url_for('p2_report', kind='daily') }}" class="{{ 'on' if kind == 'daily' }}"><span class="d-none d-md-inline">① តាមកាលបរិច្ឆេទ</span><span class="d-md-none">① តាមថ្ងៃ</span></a>
+        <a href="{{ url_for('p2_report', kind='monthly') }}" class="{{ 'on' if kind == 'monthly' }}"><span class="d-none d-md-inline">② សរុបតាមខែ / ឆ្នាំ</span><span class="d-md-none">② តាមខែ</span></a>
+        <a href="{{ url_for('p2_report', kind='annex') }}" class="{{ 'on' if kind == 'annex' }}"><span class="d-none d-md-inline">③ ឧបសម្ព័ន្ធ តាមសញ្ជាតិ</span><span class="d-md-none">③ សញ្ជាតិ</span></a>
+        {% if session.get('permission') == 'Admin' %}<a href="{{ url_for('p2_history') }}"><span class="d-none d-md-inline">✎ លេខឆ្នាំចាស់</span><span class="d-md-none">✎ ឆ្នាំចាស់</span></a>{% endif %}
     </div>
     <a href="{{ url_for('report_data', part_code='part2', section_key='default') }}" class="btn btn-sm btn-outline-secondary">⬅ {{ labels.ui_back }}</a>
 </div>
@@ -48,6 +66,27 @@
 </form>
 
 {% if kind == 'daily' %}
+<div class="m-only" style="display:none;">
+  <div class="mt3"><div>កន្លែង<b>{{ rep.total.places }}</b></div><div>មនុស្ស<b>{{ rep.total.t }}</b></div><div>ស្រី<b style="color:#7A2333">{{ rep.total.f }}</b></div></div>
+  {% for g in rep.groups %}
+  <div class="mcard">
+    <div class="d-flex align-items-center gap-2 mb-1"><span class="badge rounded-pill" style="background:#0B2E4F;">{{ g.no }}</span><b class="flex-grow-1" style="color:#0B2E4F;">{{ g.province }}</b><small class="text-muted">{{ g.rows | length }} កំណត់ត្រា</small></div>
+    {% for x in g.rows %}
+    <div class="mrow">
+      <div class="d-flex justify-content-between small text-muted"><span>📅 {{ x.r.record_date }}</span><span>{% for a in x.acts %}<span class="p2chip">{{ a }}</span>{% endfor %}</span></div>
+      <div class="fw-semibold">{{ x.r.suspicious_location or '—' }}</div>
+      <div class="small text-muted">{{ [x.r.village, x.r.commune, x.r.district] | select | join(' · ') or '—' }}{% if x.places %} · កន្លែង {{ x.places }}{% endif %}</div>
+      <div class="mt-1"><b>👥 {{ x.t }}</b> <span style="color:#7A2333;font-size:.8rem;">(ស {{ x.f }})</span> {% for c in x.natList %}<span class="mchip">{{ c.n }} {{ c.t }}{% if c.f %}({{ c.f }}){% endif %}</span>{% endfor %}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}<div class="mcard text-muted">{{ labels.ui_no_data }}</div>{% endfor %}
+  <div class="mcard"><b style="color:#0B2E4F;">ចំណាត់ការ តាមសញ្ជាតិ</b>
+  {% for a in rep.acts %}{% set c = rep.cross[a] %}
+    <div class="mrow"><div class="d-flex justify-content-between"><b>{{ a }}</b><span><b>{{ c.t }}</b> <span style="color:#7A2333;font-size:.8rem;">(ស {{ c.f }})</span></span></div><div class="small text-muted">{{ c.natText or '—' }}</div></div>
+  {% endfor %}</div>
+</div>
+<div class="d-only">
 <div class="p2title"><div class="t1">លទ្ធផលបង្ក្រាប ONLINE SCAMS</div><div>{{ period_text }}</div></div>
 <div class="p2wrap mb-3"><table class="p2t">
 <thead>
@@ -78,7 +117,26 @@
 <tfoot><tr><th>សរុប</th><td>{{ rep.total.t }}</td><td>{{ rep.total.f }}</td>{% for n in rep.nats %}<td>{{ rep.total.nat[n][0] or '' }}</td><td>{{ rep.total.nat[n][1] or '' }}</td>{% endfor %}</tr></tfoot>
 </table></div>
 
+</div>
 {% elif kind == 'monthly' %}
+<div class="m-only" style="display:none;">
+  <div class="mt3"><div>ទីតាំង<b>{{ rep.totalPlaces }}</b></div><div>មនុស្ស<b>{{ rep.totalT }}</b></div><div>សញ្ជាតិ<b>{{ rep.natCount }}</b></div></div>
+  <div class="mcard"><b style="color:#0B2E4F;">មនុស្សតាមខែ</b>
+    <div class="p2acts d-flex gap-1 my-2">{% for v in rep.views %}<button type="button" data-act="{{ loop.index0 }}" class="{{ 'on' if loop.first }}">{{ v.name }}</button>{% endfor %}</div>
+    {% for v in rep.views %}
+    <div class="p2act-block" data-act="{{ loop.index0 }}" {% if not loop.first %}style="display:none;"{% endif %}>
+      {% for x in v.list %}
+      <div class="mrow"><div class="d-flex align-items-center gap-2"><b style="width:76px;">{{ x.label }}</b><div class="mbar"><i style="width:{{ x.pct }}%;"></i></div><b style="width:56px;text-align:right;">{{ x.t or '' }}</b></div>
+      {% if x.top | length %}<div style="padding-left:84px;">{% for c in x.top %}<span class="mchip">{{ c.n }} {{ c.v }}</span>{% endfor %}</div>{% endif %}</div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+  <div class="mcard"><b style="color:#0B2E4F;">ទីតាំងតាមខេត្ត</b>
+  {% for r in rep.provRows %}<div class="d-flex align-items-center gap-2 py-1"><small class="text-muted" style="width:20px;">{{ loop.index }}</small><span style="width:120px;font-size:.85rem;">{{ r.name }}</span><div class="mbar g"><i style="width:{{ r.pct }}%;"></i></div><b style="width:34px;text-align:right;">{{ r.total }}</b></div>
+  {% else %}<div class="text-muted small">{{ labels.ui_no_data }}</div>{% endfor %}</div>
+</div>
+<div class="d-only">
 <div class="p2title"><div class="t1">លទ្ធផលបង្ក្រាប Online Scams ឆ្នាំ{{ year }}</div><div class="small text-muted">ជួរ ✎ = លេខសរុបឆ្នាំមុនៗ បញ្ចូលដោយដៃ</div></div>
 <div class="p2wrap mb-3"><table class="p2t">
 <thead><tr><th>ឆ្នាំ</th><th>ខែ</th><th>ទីតាំង</th><th>មនុស្ស</th>{% for n in rep.nats %}<th>{{ n }}</th>{% endfor %}</tr></thead>
@@ -118,7 +176,27 @@
 <tfoot><tr><th colspan="2">សរុបរួម</th><td>{{ rep.provTotal }}</td>{% for v in rep.provTotals %}<td>{{ v }}</td>{% endfor %}</tr></tfoot>
 </table></div>
 
+</div>
 {% else %}
+<div class="m-only" style="display:none;">
+  <div class="mt3"><div>ឃាត់ខ្លួន<b>{{ rep.total.total }}</b></div><div>សញ្ជាតិ<b>{{ rep.total.natCount }}</b></div><div>ទីតាំង<b>{{ rep.places }}</b></div></div>
+  <div class="mcard">
+    <div class="p2acts d-flex gap-1 mb-2"><button type="button" data-act="t" class="on">សរុប</button>{% for m in rep.months %}<button type="button" data-act="{{ loop.index0 }}">{{ m.label }}</button>{% endfor %}</div>
+    {% set tables = [{'key': 't', 't': rep.total, 'places': rep.places}] %}
+    {% for m in rep.months %}{% set _ = tables.append({'key': loop.index0, 't': m.table, 'places': m.places}) %}{% endfor %}
+    {% for tb in tables %}
+    <div class="p2act-block" data-act="{{ tb.key }}" {% if tb.key != 't' %}style="display:none;"{% endif %}>
+      <div class="mt3">{% for a in rep.acts %}<div style="background:#FFF8E6;color:#5B4A00;">{{ a }}<b style="font-size:1rem;">{{ tb.t.sums[loop.index0] }}</b></div>{% endfor %}</div>
+      {% if tb.key != 't' %}<div class="small mb-1">ទីតាំង៖ <b>{{ tb.places }}</b> កន្លែង</div>{% endif %}
+      {% for r in tb.t.rows %}
+      <div class="mrow"><div class="d-flex justify-content-between"><b>{{ loop.index }}. {{ r.nat }}</b><b style="color:#0B2E4F;">{{ r.total }}</b></div>
+      <div>{% for v in r.vals %}{% if v %}<span class="mchip y">{{ rep.acts[loop.index0] }} {{ v }}</span>{% endif %}{% endfor %}</div></div>
+      {% else %}<div class="text-muted small">{{ labels.ui_no_data }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+<div class="d-only">
 <div class="p2title"><div class="t1">ជនបរទេសដែលពាក់ព័ន្ធបទល្មើស (Online Scams)</div><div>{{ period_text }}</div></div>
 <div class="p2wrap mb-3" style="max-width:1100px;"><table class="p2t" style="width:100%;">
 <thead><tr><th>ល.រ</th><th>សញ្ជាតិ</th><th>ឃាត់ខ្លួនសរុប</th>{% for a in rep.acts %}<th>{{ a }}</th>{% endfor %}</tr></thead>
@@ -144,6 +222,7 @@
 <tr><th>សរុបសញ្ជាតិ</th><td>{{ m.table.natCount }}</td>{% for v in m.table.counts %}<td>{{ v }}</td>{% endfor %}</tr></tfoot>
 </table></div></div>
 {% endfor %}
+</div>
 {% endif %}
 
 <script>
