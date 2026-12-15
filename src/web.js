@@ -93,6 +93,7 @@ env.addFilter('gender_display', L.genderDisplay);
 env.addFilter('loc_tags', (v) => safe(L.locTagsHtml(v)));
 env.addFilter('eth_chips', (v) => safe(L.ethChipsHtml(v)));
 env.addFilter('eth_distinct', L.ethDistinct);
+env.addFilter('choice_counts', L.choiceCounts);
 env.addFilter('tojson', (v) => safe(JSON.stringify(v === undefined ? null : v).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026').replace(/'/g, '\\u0027')));
 env.addFilter('min', (arr) => (arr && arr.length ? arr.reduce((a, b) => (b < a ? b : a)) : undefined));
 env.addFilter('max', (arr) => (arr && arr.length ? arr.reduce((a, b) => (b > a ? b : a)) : undefined));

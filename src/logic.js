@@ -14,10 +14,19 @@ export const PART_SECTIONS = C.PART_SECTIONS;
 export const CHECKBOX_FIELDS = new Set(C.CHECKBOX_FIELDS || []);
 // part-specific field name (e.g. part2_field_occurrence_no) wins over the shared field_ label
 export const fieldLabel = (labels, code, f) => labels[`${code}_field_${f}`] ?? labels[`field_${f}`] ?? f;
-export function countChoices(list) {
+// checkbox fields are stored like ethnicity: "តុលាការ=5/2, អប់រំ=3/0" (name=total/female)
+export const isPairField = (f) => isEth(f) || CHECKBOX_FIELDS.has(f);
+// also accepts bare names ("តុលាការ, អប់រំ") saved before the people boxes existed
+function choicePairs(v) {
+  return String(v || '').split(',').map((x) => x.trim()).filter(Boolean).map((x) => (x.includes('=') ? parseEthGenderPairs(x)[0] : [x, 0, 0])).filter(Boolean);
+}
+export function mergeChoices(list) {
   const m = new Map();
-  for (const v of list) for (const x of String(v).split(',').map((s) => s.trim()).filter(Boolean)) m.set(x, (m.get(x) || 0) + 1);
-  return [...m].map(([k, n]) => `${k} ${n}`).join(', ');
+  for (const v of list) for (const [n, t, f] of choicePairs(v)) { const e = m.get(n) || [0, 0]; e[0] += t; e[1] += f; m.set(n, e); }
+  return [...m].map(([n, [t, f]]) => `${n}=${t}/${f}`).join(', ');
+}
+export function choiceCounts(v) {
+  return Object.fromEntries(choicePairs(v).map(([n, t, f]) => [n, [t, f]]));
 }
 export const isEth = (f) => Object.prototype.hasOwnProperty.call(ETHNICITY_GENDER_FIELDS, f);
 
@@ -81,7 +90,7 @@ export function genderDisplay(value) {
   if (!value) return value;
   const t = parseEthGenderPairs(value);
   if (!t.length) return value;
-  return t.map(([n, m, f]) => (f ? `${n}=${m}(${f})` : `${n}=${m}`)).join(', ');
+  return t.map(([n, m, f]) => (f ? `${n}=${m}(${f})` : m ? `${n}=${m}` : n)).join(', ');
 }
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&#34;', "'": '&#39;' }[c]));
@@ -105,7 +114,7 @@ export function ethChipsHtml(value) {
     merged.set(n, x);
   }
   return [...merged.entries()].sort((a, b) => b[1][0] - a[1][0])
-    .map(([n, [m, f]]) => `<span class="tag-chip">${esc(n)} <b>${m}</b>${f ? `<small>(${f})</small>` : ''}</span>`).join('');
+    .map(([n, [m, f]]) => `<span class="tag-chip">${esc(n)}${m || f ? ` <b>${m}</b>` : ''}${f ? `<small>(${f})</small>` : ''}</span>`).join('');
 }
 
 export function ethDistinct(value) {
@@ -391,7 +400,7 @@ export async function buildSummary(db, labels, partCode, sectionKey, fields, q, 
     const e = byProv.get(p);
     const row = { province: e.province, record_count: e.record_count, incidents: e.incidents || [] };
     for (const f of numericFields) row[`sum_${f}`] = e.sums[f];
-    for (const f of textFields) row[`text_${f}`] = CHECKBOX_FIELDS.has(f) ? countChoices(e.texts[f]) : e.texts[f].join(', ');
+    for (const f of textFields) row[`text_${f}`] = CHECKBOX_FIELDS.has(f) ? mergeChoices(e.texts[f]) : e.texts[f].join(', ');
     rows.push(row);
     for (const t of trioDefs) {
       const ps = e.sums[t.people] ?? 0;
@@ -419,7 +428,7 @@ function pyCompareNullable(a, b) {
 
 export async function categoryBreakdown(db, partCode, sectionKey, fields, q, dateFrom, dateTo, province = '') {
   const plain = fields.filter((f) => MULTI_ENTRY_FIELDS.has(f));
-  const gender = fields.filter((f) => isEth(f));
+  const gender = fields.filter((f) => isPairField(f));
   const all = [...plain, ...gender];
   if (!all.length) return [{}, {}];
   let [where, params] = whereForFilters(partCode, sectionKey, fields, q, dateFrom, dateTo);

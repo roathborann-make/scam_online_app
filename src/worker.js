@@ -402,7 +402,14 @@ async function savePhotos(ctx, files, seedName, existingCsv = '') {
 
 async function readValues(ctx, fields) {
   const values = {};
-  for (const f of fields) values[f] = L.CHECKBOX_FIELDS.has(f) ? (await ctx.form()).getAll(f).map((x) => String(x).trim()).filter(Boolean).join(', ') : (await ctx.f(f)).trim();
+  for (const f of fields) {
+    if (L.CHECKBOX_FIELDS.has(f)) {
+      const n = async (k) => Math.max(0, parseInt(String(await ctx.f(k)).replace(/[០-៩]/g, (d) => '០១២៣៤៥៦៧៨៩'.indexOf(d)), 10) || 0);
+      const out = [];
+      for (const opt of (await ctx.form()).getAll(f).map((x) => String(x).trim()).filter(Boolean)) out.push(`${opt.replace(/[=,/]/g, ' ')}=${await n(`${f}__t__${opt}`)}/${await n(`${f}__f__${opt}`)}`);
+      values[f] = out.join(', ');
+    } else values[f] = (await ctx.f(f)).trim();
+  }
   for (const cf of C.CURRENCY_FIELDS) if (cf in values) values[cf] = values[cf].replace(/,/g, '');
   return values;
 }
@@ -674,14 +681,14 @@ async function exportPrint(ctx, a, summary) {
   }
   const fields = L.tableFields(a.part_code, section.fields);
   let cols, groupPlan, bodyRows, totalRow, count;
-  const fmt = (raw, f) => (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(raw) : L.isEth(f) ? L.genderDisplay(raw) || '' : raw ?? '');
+  const fmt = (raw, f) => (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(raw) : L.isPairField(f) ? L.genderDisplay(raw) || '' : raw ?? '');
   if (summary) {
     const agg = await L.buildSummary(ctx.db, labels, a.part_code, a.section_key, fields, q, dateFrom, dateTo);
     const sf = agg.summary_fields;
     cols = ['No', 'ខេត្ត', ...sf.map((f) => L.fieldLabel(labels, a.part_code, f))];
     groupPlan = section.groups ? [[null, 2], ...L.buildGroupHeaderPlan(a.part_code, section, sf)] : null;
     totalRow = [['សរុប / TOTAL', 2], ...sf.map((f) => { const v = agg.numeric_fields.includes(f) ? agg.grand_total[f] || 0 : 0; return [v ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(v) : String(v)) : '', 1]; })];
-    bodyRows = agg.summary_rows.map((r, i) => [String(i + 1), r.province, ...sf.map((f) => (agg.numeric_fields.includes(f) ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(r[`sum_${f}`]) : r[`sum_${f}`] || '') : L.isEth(f) ? L.genderDisplay(r[`text_${f}`]) || '' : r[`text_${f}`] || ''))]);
+    bodyRows = agg.summary_rows.map((r, i) => [String(i + 1), r.province, ...sf.map((f) => (agg.numeric_fields.includes(f) ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(r[`sum_${f}`]) : r[`sum_${f}`] || '') : L.isPairField(f) ? L.genderDisplay(r[`text_${f}`]) || '' : r[`text_${f}`] || ''))]);
     count = agg.total_count;
   } else {
     const rows = await L.queryRows(ctx.db, a.part_code, a.section_key, fields, q, dateFrom, dateTo, province);

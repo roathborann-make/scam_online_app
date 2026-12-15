@@ -3,6 +3,10 @@
 {% block mobile_nav %}{% endblock %}
 {% block content %}
 <style>
+.choice-box { border:1px solid #dee2e6; background:#fff; }
+.choice-box.on { border-color: var(--pc, #C0392B); background:#FFF5F5; }
+.choice-num { display:none; }
+.choice-box.on .choice-num { display:inline-flex; }
 @media (max-width: 767.98px) {
   body { padding-bottom: 0; }
   form { counter-reset: msec; }
@@ -220,14 +224,21 @@
                 <input type="hidden" name="{{ f }}" id="{{ f }}" value="{{ record[f] if record else '' }}">
             </div>
             {% elif f in CHECKBOX_FIELDS %}
-            {% set cur_vals = ((record[f] or '') if record else '').split(',') | map('trim') | list %}
+            {% set cur = ((record[f] or '') if record else '') | choice_counts %}
             <div class="col-12">
-                <div class="d-flex flex-wrap gap-3 pt-1">
+                <div class="d-flex flex-wrap gap-2 pt-1">
                 {% for opt in MULTI_ENTRY_OPTIONS[f] %}
-                    <label class="form-check-label d-flex align-items-center gap-1" style="cursor:pointer; min-height:36px;">
-                        <input type="checkbox" class="form-check-input m-0" style="width:1.3em; height:1.3em;" name="{{ f }}" value="{{ opt }}" {{ 'checked' if opt in cur_vals }}>
-                        <span>{{ opt }}</span>
-                    </label>
+                    {% set on = opt in cur %}
+                    <div class="choice-box d-flex align-items-center gap-2 px-2 rounded{{ ' on' if on }}">
+                        <label class="d-flex align-items-center gap-1 m-0" style="cursor:pointer; min-height:40px;">
+                            <input type="checkbox" class="form-check-input m-0 choice-cb" style="width:1.3em; height:1.3em;" name="{{ f }}" value="{{ opt }}" {{ 'checked' if on }}>
+                            <span class="fw-semibold">{{ opt }}</span>
+                        </label>
+                        <span class="choice-num align-items-center gap-1">
+                            <input type="number" min="0" inputmode="numeric" class="form-control form-control-sm" style="width:68px;" name="{{ f }}__t__{{ opt }}" placeholder="{{ labels.ui_gender_male }}" title="{{ labels.ui_gender_male }} ({{ labels.field_people_count }})" value="{{ cur[opt][0] if on and cur[opt][0] else '' }}">
+                            <input type="number" min="0" inputmode="numeric" class="form-control form-control-sm" style="width:60px;" name="{{ f }}__f__{{ opt }}" placeholder="{{ labels.ui_gender_female }}" title="{{ labels.ui_gender_female_hint }}" value="{{ cur[opt][1] if on and cur[opt][1] else '' }}">
+                        </span>
+                    </div>
                 {% endfor %}
                 </div>
             </div>
@@ -387,6 +398,15 @@ function renderPhotoGallery() {
             var kept = existingPhotoList().filter(function(f) { return f !== filename; });
             document.getElementById('existingPhotosField').value = kept.join(', ');
             renderPhotoGallery();
+
+// ចំណាត់ការ: ticking a choice opens its people boxes (total / female)
+document.querySelectorAll('.choice-cb').forEach(function(cb) {
+    cb.addEventListener('change', function() {
+        var box = cb.closest('.choice-box');
+        box.classList.toggle('on', cb.checked);
+        if (cb.checked) { var t = box.querySelector('.choice-num input'); if (t) t.focus(); }
+    });
+});
         }));
     });
     pendingNewFiles.forEach(function(file, idx) {
@@ -395,6 +415,15 @@ function renderPhotoGallery() {
             pendingNewFiles.splice(idx, 1);
             syncFileInput();
             renderPhotoGallery();
+
+// ចំណាត់ការ: ticking a choice opens its people boxes (total / female)
+document.querySelectorAll('.choice-cb').forEach(function(cb) {
+    cb.addEventListener('change', function() {
+        var box = cb.closest('.choice-box');
+        box.classList.toggle('on', cb.checked);
+        if (cb.checked) { var t = box.querySelector('.choice-num input'); if (t) t.focus(); }
+    });
+});
         }));
     });
     if (!existingPhotoList().length && !pendingNewFiles.length) {
@@ -483,9 +512,27 @@ function handleNewPhotos(input) {
     Array.prototype.forEach.call(input.files, function(f) { pendingNewFiles.push(f); });
     syncFileInput();
     renderPhotoGallery();
+
+// ចំណាត់ការ: ticking a choice opens its people boxes (total / female)
+document.querySelectorAll('.choice-cb').forEach(function(cb) {
+    cb.addEventListener('change', function() {
+        var box = cb.closest('.choice-box');
+        box.classList.toggle('on', cb.checked);
+        if (cb.checked) { var t = box.querySelector('.choice-num input'); if (t) t.focus(); }
+    });
+});
 }
 
 renderPhotoGallery();
+
+// ចំណាត់ការ: ticking a choice opens its people boxes (total / female)
+document.querySelectorAll('.choice-cb').forEach(function(cb) {
+    cb.addEventListener('change', function() {
+        var box = cb.closest('.choice-box');
+        box.classList.toggle('on', cb.checked);
+        if (cb.checked) { var t = box.querySelector('.choice-num input'); if (t) t.focus(); }
+    });
+});
 
 // The date box is a plain text field showing/storing dd-mm-yyyy exactly as
 // the database expects, with a 📅 button next to it that opens a native

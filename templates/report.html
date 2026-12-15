@@ -145,7 +145,7 @@
                 <td data-field="{{ f }}" class="cell-num"><span class="cell-none">{{ 'គ្មាន' if part.code == 'part4' else '-' }}</span></td>
                 {% elif f in CURRENCY_FIELDS %}
                 <td data-field="{{ f }}" class="cell-num money">{{ r[f] | khr }}</td>
-                {% elif f in ETHNICITY_GENDER_FIELDS %}
+                {% elif (f in ETHNICITY_GENDER_FIELDS or f in CHECKBOX_FIELDS) %}
                 <td data-field="{{ f }}" class="cell-tags">{{ r[f] | eth_chips }}</td>
                 {% elif f in numeric_fields %}
                 <td data-field="{{ f }}" class="cell-num{% if f == 'total_locations' %} cell-total{% endif %}">{{ r[f] }}</td>

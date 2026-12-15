@@ -313,7 +313,7 @@ function changeYear(year) {
                 <td data-field="{{ f }}" class="cell-num{% if f in CURRENCY_FIELDS %} money{% endif %}">
                     {% if r['sum_' + f] %}{{ r['sum_' + f] | khr if f in CURRENCY_FIELDS else r['sum_' + f] }}{% else %}<span class="cell-none">-</span>{% endif %}
                 </td>
-                {% elif f in ETHNICITY_GENDER_FIELDS %}
+                {% elif (f in ETHNICITY_GENDER_FIELDS or f in CHECKBOX_FIELDS) %}
                 <td data-field="{{ f }}" class="cell-tags">{% if r['text_' + f] %}{{ r['text_' + f] | eth_chips }}{% else %}<span class="cell-none">-</span>{% endif %}</td>
                 {% elif f == PART2_INCIDENT_FIELDS[0] and 'village' not in summary_fields %}
                 <td data-field="{{ f }}" class="cell-incidents">

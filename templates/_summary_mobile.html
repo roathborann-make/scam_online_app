@@ -142,7 +142,7 @@
       {% if shown %}<div class="mkv">{% for f, v in shown %}<span><em>{{ v | khr if f in CURRENCY_FIELDS else v }}</em> {{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</span>{% endfor %}</div>{% endif %}
       {% for f in grp.fields if f not in tiles %}
       {% set t = r['text_' + f] %}
-      {% if f in ETHNICITY_GENDER_FIELDS %}
+      {% if (f in ETHNICITY_GENDER_FIELDS or f in CHECKBOX_FIELDS) %}
         {% if t %}<div class="mline"><span class="l">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</span><span class="mchipbox">{{ t | eth_chips }}</span></div>{% endif %}
       {% elif f == PART2_INCIDENT_FIELDS[0] and 'village' not in summary_fields %}
         {% for inc in r.incidents %}
