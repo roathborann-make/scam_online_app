@@ -3,6 +3,25 @@
 {% block mobile_nav %}{% endblock %}
 {% block content %}
 <style>
+.entry-split { display:flex; gap:12px; align-items:stretch; }
+.entry-main { flex:1 1 auto; min-width:0; }
+.doc-pane { flex:0 0 38%; max-width:38%; }
+.doc-pane-inner { position:sticky; top:8px; height:calc(100vh - 140px); min-height:420px; display:flex; flex-direction:column; gap:6px; padding:8px; background:#FFF9DB; border-color:#F5E3A0; }
+.doc-pane-inner.drop { outline:3px dashed #E0A800; outline-offset:-4px; }
+.doc-head { display:flex; align-items:center; gap:8px; }
+.doc-viewer { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; background:#fff; border:1px solid #E9DDA9; border-radius:8px; overflow:hidden; }
+.doc-bar { display:flex; align-items:center; gap:6px; padding:4px 6px; background:#F8F5E8; border-bottom:1px solid #EEE4BC; }
+.doc-body { flex:1 1 auto; min-height:0; width:100%; border:0; }
+img.doc-body { object-fit:contain; cursor:zoom-in; background:#f4f4f4; }
+.doc-word { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; text-align:center; padding:16px; }
+.doc-empty { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; color:#8a6d00; margin:0; }
+.doc-empty:hover { background:#FFFCEB; }
+.doc-strip { display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; flex:0 0 auto; }
+.doc-thumb { flex:0 0 58px; height:58px; border:2px solid #ddd; border-radius:6px; overflow:hidden; cursor:pointer; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:1.3rem; line-height:1; }
+.doc-thumb small { font-size:.6rem; font-weight:700; }
+.doc-thumb img { width:100%; height:100%; object-fit:cover; }
+.doc-thumb.active { border-color:#E0A800; box-shadow:0 0 0 2px #FFE58A; }
+@media (max-width: 767.98px) { .entry-split { display:block; } .doc-pane { display:none; } }
 .choice-box { border:1px solid #dee2e6; background:#fff; }
 .choice-box.on { border-color: var(--pc, #C0392B); background:#FFF5F5; }
 .choice-num { display:none; }
@@ -42,36 +61,30 @@
 </div>
 
 <form method="POST" enctype="multipart/form-data">
-    {# photo + remark: desktop only - hidden on phones (values still kept/submitted) #}
-    <div class="card p-3 mb-2 d-only" style="background:#FFF9DB; border-color:#F5E3A0;">
-        <div class="row g-3">
-            <div class="col-md-3 text-center">
-                <label class="form-label small fw-semibold mb-1 d-block">📷 {{ labels.ui_photo_label }}</label>
-                <div id="photoGallery" class="d-flex flex-wrap gap-2 mb-2 justify-content-center align-content-start"
-                     style="height:174px; overflow-y:auto; border:1px dashed #ccc; border-radius:6px; padding:6px; background:#fff;"></div>
-                <label for="photoInput" class="btn btn-sm btn-outline-secondary w-100" style="cursor:pointer;">
-                    ➕ {{ labels.ui_photo_placeholder }}
-                </label>
-                <input type="file" id="photoInput" name="photo" accept="image/*,.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple
-                       class="visually-hidden" onchange="handleNewPhotos(this)">
-                <input type="hidden" name="existing_photos" id="existingPhotosField"
-                       value="{{ (record.file_photo or '') if record else '' }}">
-            </div>
-            <div id="photoLightbox" onclick="closePhotoLightbox()"
-                 style="display:none; position:fixed; z-index:2000; inset:0; background:rgba(0,0,0,0.85); cursor:zoom-out; align-items:center; justify-content:center; flex-direction:column;">
-                <span onclick="closePhotoLightbox()" style="position:absolute; top:14px; right:22px; color:#fff; font-size:32px; cursor:pointer; line-height:1;">&times;</span>
-                <img id="photoLightboxImg" src="" style="max-width:92vw; max-height:88vh; border-radius:6px; box-shadow:0 4px 24px rgba(0,0,0,0.5);">
-            </div>
-            {% if 'remark' in fields %}
-            <div class="col-md-9">
-                <label class="form-label small fw-semibold mb-1">📝 {{ labels['field_remark'] }}</label>
-                <textarea name="remark" class="form-control" style="resize:vertical; height:220px; background:#FFFDF3;"
-                          placeholder="សំគាល់...">{{ record.remark if record else '' }}</textarea>
-            </div>
-            {% endif %}
+<div class="entry-split">
+    {# left: attachments viewer (desktop only - hidden on phones, values still kept/submitted) #}
+    <aside class="doc-pane d-only">
+      <div class="doc-pane-inner card">
+        <div class="doc-head">
+            <span class="fw-semibold small">📷 {{ labels.ui_photo_label }} <span id="docCount" class="badge rounded-pill text-bg-secondary"></span></span>
+            <label for="photoInput" class="btn btn-sm btn-outline-secondary ms-auto py-0" style="cursor:pointer;">➕ {{ labels.ui_photo_placeholder }}</label>
         </div>
-    </div>
+        <div id="docViewer" class="doc-viewer"></div>
+        <div id="photoGallery" class="doc-strip"></div>
+        <input type="file" id="photoInput" name="photo" accept="image/*,.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple
+               class="visually-hidden" onchange="handleNewPhotos(this)">
+        <input type="hidden" name="existing_photos" id="existingPhotosField"
+               value="{{ (record.file_photo or '') if record else '' }}">
+      </div>
+      <div id="photoLightbox" onclick="closePhotoLightbox()"
+           style="display:none; position:fixed; z-index:2000; inset:0; background:rgba(0,0,0,0.88); cursor:zoom-out; align-items:center; justify-content:center; flex-direction:column;">
+          <span onclick="closePhotoLightbox()" style="position:absolute; top:14px; right:22px; color:#fff; font-size:32px; cursor:pointer; line-height:1;">&times;</span>
+          <img id="photoLightboxImg" src="" style="max-width:96vw; max-height:94vh; border-radius:6px; box-shadow:0 4px 24px rgba(0,0,0,0.5);">
+      </div>
+    </aside>
 
+    {# right: data entry #}
+    <div class="entry-main">
     {% if ungrouped_fields %}
     <div class="card p-2 mb-2 m-sec" style="--pc:{{ part.color }};">
         <div class="m-sec-title m-only">{{ labels.ui_m_general }}</div>
@@ -367,10 +380,18 @@
     {% endfor %}
     {% endif %}
 
+    {% if 'remark' in fields and part.code != 'part2' %}
+    <div class="card p-2 mb-2 d-only">
+        <label class="form-label small fw-semibold mb-1">📝 {{ labels['field_remark'] }}</label>
+        <textarea name="remark" class="form-control" rows="3" style="resize:vertical; background:#FFFDF3;" placeholder="សំគាល់...">{{ record.remark if record else '' }}</textarea>
+    </div>
+    {% elif 'remark' in fields and record %}<input type="hidden" name="remark" value="{{ record.remark or '' }}">{% endif %}
     <div class="d-flex justify-content-center gap-3 mt-2 m-savebar">
         <button type="submit" class="btn px-5" style="background:{{ part.color }}; color:#fff; border:none;">💾 {{ labels.ui_save }}</button>
         <button type="button" class="btn btn-secondary px-5" onclick="history.back()">{{ labels.ui_back }}</button>
     </div>
+    </div>{# /entry-main #}
+</div>{# /entry-split #}
 </form>
 
 <script>
@@ -390,48 +411,19 @@ function existingPhotoList() {
     return (el.value || '').split(',').map(function(s) { return s.trim(); }).filter(Boolean);
 }
 
-function renderPhotoGallery() {
-    var gallery = document.getElementById('photoGallery');
-    gallery.innerHTML = '';
-    existingPhotoList().forEach(function(filename) {
-        gallery.appendChild(makePhotoThumb(UPLOAD_URL_PREFIX + filename, filename, function() {
-            var kept = existingPhotoList().filter(function(f) { return f !== filename; });
-            document.getElementById('existingPhotosField').value = kept.join(', ');
-            renderPhotoGallery();
+var currentDoc = 0;
 
-// ចំណាត់ការ: ticking a choice opens its people boxes (total / female)
-document.querySelectorAll('.choice-cb').forEach(function(cb) {
-    cb.addEventListener('change', function() {
-        var box = cb.closest('.choice-box');
-        box.classList.toggle('on', cb.checked);
-        if (cb.checked) { var t = box.querySelector('.choice-num input'); if (t) t.focus(); }
-    });
-});
-        }));
+function allDocs() {
+    var list = existingPhotoList().map(function(fn) {
+        return { src: UPLOAD_URL_PREFIX + fn, name: fn, remove: function() {
+            document.getElementById('existingPhotosField').value = existingPhotoList().filter(function(f) { return f !== fn; }).join(', ');
+        } };
     });
     pendingNewFiles.forEach(function(file, idx) {
-        var url = URL.createObjectURL(file);
-        gallery.appendChild(makePhotoThumb(url, file.name, function() {
-            pendingNewFiles.splice(idx, 1);
-            syncFileInput();
-            renderPhotoGallery();
-
-// ចំណាត់ការ: ticking a choice opens its people boxes (total / female)
-document.querySelectorAll('.choice-cb').forEach(function(cb) {
-    cb.addEventListener('change', function() {
-        var box = cb.closest('.choice-box');
-        box.classList.toggle('on', cb.checked);
-        if (cb.checked) { var t = box.querySelector('.choice-num input'); if (t) t.focus(); }
+        if (!file._url) file._url = URL.createObjectURL(file);
+        list.push({ src: file._url, name: file.name, isNew: true, remove: function() { pendingNewFiles.splice(idx, 1); syncFileInput(); } });
     });
-});
-        }));
-    });
-    if (!existingPhotoList().length && !pendingNewFiles.length) {
-        var placeholder = document.createElement('span');
-        placeholder.className = 'text-muted small align-self-center';
-        placeholder.textContent = '{{ labels.ui_photo_placeholder }}';
-        gallery.appendChild(placeholder);
-    }
+    return list;
 }
 
 function docKind(name) {
@@ -439,56 +431,77 @@ function docKind(name) {
     return ext === 'pdf' ? 'PDF' : (ext === 'doc' || ext === 'docx') ? 'Word' : '';
 }
 
-function makePhotoThumb(src, name, onRemove) {
-    var wrap = document.createElement('div');
-    wrap.style.position = 'relative';
-    wrap.style.width = '70px';
-    wrap.style.height = '70px';
-    var kind = docKind(name);
-    if (kind) {
-        var a = document.createElement('a');
-        a.href = src; a.target = '_blank'; a.rel = 'noopener'; a.title = name;
-        a.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;border-radius:6px;border:1px solid #ddd;text-decoration:none;font-size:.7rem;font-weight:600;background:' + (kind === 'PDF' ? '#FDECEA;color:#B3261E' : '#E8F0FE;color:#1A56B0');
-        a.innerHTML = '<span style="font-size:1.6rem;line-height:1">' + (kind === 'PDF' ? '📕' : '📘') + '</span>' + kind;
-        a.onclick = function(e) { e.stopPropagation(); };
-        wrap.appendChild(a);
-        wrap.appendChild(makeRemoveBtn(onRemove));
-        return wrap;
-    }
-    var img = document.createElement('img');
-    img.src = src;
-    img.style.width = '100%';
-    img.style.height = '100%';
-    img.style.objectFit = 'cover';
-    img.style.borderRadius = '6px';
-    img.style.border = '1px solid #ddd';
-    img.style.cursor = 'zoom-in';
-    img.title = '{{ labels.ui_photo_view or "" }}';
-    img.onclick = function(e) { e.stopPropagation(); openPhotoLightbox(src); };
-    wrap.appendChild(img);
-    wrap.appendChild(makeRemoveBtn(onRemove));
-    return wrap;
+function renderPhotoGallery() {
+    var docs = allDocs();
+    var strip = document.getElementById('photoGallery');
+    var viewer = document.getElementById('docViewer');
+    if (currentDoc >= docs.length) currentDoc = Math.max(0, docs.length - 1);
+    document.getElementById('docCount').textContent = docs.length ? docs.length : '';
+    strip.innerHTML = '';
+    strip.style.display = docs.length > 1 ? '' : 'none';
+    docs.forEach(function(d, i) { strip.appendChild(makePhotoThumb(d, i)); });
+    showDoc(docs[currentDoc]);
 }
 
-function makeRemoveBtn(onRemove) {
-    var btn = document.createElement('span');
-    btn.textContent = '✕';
-    btn.title = '{{ labels.ui_photo_remove }}';
-    btn.style.position = 'absolute';
-    btn.style.top = '-6px';
-    btn.style.right = '-6px';
-    btn.style.background = '#c00';
-    btn.style.color = '#fff';
-    btn.style.borderRadius = '50%';
-    btn.style.width = '18px';
-    btn.style.height = '18px';
-    btn.style.fontSize = '11px';
-    btn.style.lineHeight = '18px';
-    btn.style.textAlign = 'center';
-    btn.style.cursor = 'pointer';
-    btn.onclick = onRemove;
-    return btn;
+function showDoc(d) {
+    var viewer = document.getElementById('docViewer');
+    viewer.innerHTML = '';
+    if (!d) {
+        viewer.innerHTML = '<label for="photoInput" class="doc-empty"><span style="font-size:2.6rem">📎</span><span>{{ labels.ui_photo_placeholder }}</span><span class="small text-muted">ចុច ឬអូសឯកសារមកដាក់ទីនេះ</span></label>';
+        return;
+    }
+    var bar = document.createElement('div');
+    bar.className = 'doc-bar';
+    var nm = document.createElement('span');
+    nm.className = 'text-truncate small'; nm.title = d.name; nm.textContent = (d.isNew ? '🆕 ' : '') + d.name;
+    bar.appendChild(nm);
+    var open = document.createElement('a');
+    open.href = d.src; open.target = '_blank'; open.rel = 'noopener';
+    open.className = 'btn btn-sm btn-light py-0 ms-auto'; open.textContent = '↗ បើក';
+    var del = document.createElement('button');
+    del.type = 'button'; del.className = 'btn btn-sm btn-outline-danger py-0'; del.textContent = '✕';
+    del.title = '{{ labels.ui_photo_remove }}';
+    del.onclick = function() { d.remove(); renderPhotoGallery(); };
+    bar.appendChild(open); bar.appendChild(del);
+    viewer.appendChild(bar);
+    var kind = docKind(d.name), body;
+    if (kind === 'PDF') {
+        body = document.createElement('iframe');
+        body.src = d.src + '#view=FitH';
+        body.title = d.name;
+    } else if (kind === 'Word') {
+        body = document.createElement('div');
+        body.className = 'doc-word';
+        body.innerHTML = '<span style="font-size:3.5rem">📘</span><b>Word</b><span class="small text-muted">មិនអាចបង្ហាញក្នុងកម្មវិធីបានទេ — ចុច «↗ បើក» ដើម្បីទាញយក</span>';
+    } else {
+        body = document.createElement('img');
+        body.src = d.src; body.alt = d.name;
+        body.title = '{{ labels.ui_photo_view or "" }}';
+        body.onclick = function() { openPhotoLightbox(d.src); };
+    }
+    body.classList.add('doc-body');
+    viewer.appendChild(body);
 }
+
+function makePhotoThumb(d, i) {
+    var t = document.createElement('div');
+    t.className = 'doc-thumb' + (i === currentDoc ? ' active' : '');
+    t.title = d.name;
+    var kind = docKind(d.name);
+    if (kind) t.innerHTML = '<span>' + (kind === 'PDF' ? '📕' : '📘') + '</span><small>' + kind + '</small>';
+    else { var img = document.createElement('img'); img.src = d.src; t.appendChild(img); }
+    t.onclick = function() { currentDoc = i; renderPhotoGallery(); };
+    return t;
+}
+
+// drag & drop files onto the viewer
+(function() {
+    var pane = document.querySelector('.doc-pane-inner');
+    if (!pane) return;
+    ['dragenter', 'dragover'].forEach(function(ev) { pane.addEventListener(ev, function(e) { e.preventDefault(); pane.classList.add('drop'); }); });
+    ['dragleave', 'drop'].forEach(function(ev) { pane.addEventListener(ev, function(e) { e.preventDefault(); pane.classList.remove('drop'); }); });
+    pane.addEventListener('drop', function(e) { if (e.dataTransfer && e.dataTransfer.files.length) handleNewPhotos({ files: e.dataTransfer.files }); });
+})();
 
 function openPhotoLightbox(src) {
     document.getElementById('photoLightboxImg').src = src;
@@ -509,18 +522,11 @@ function syncFileInput() {
 function handleNewPhotos(input) {
     // Accumulate across multiple picker sessions instead of replacing,
     // so someone can add a few photos, then come back and add more.
+    var before = existingPhotoList().length + pendingNewFiles.length;
     Array.prototype.forEach.call(input.files, function(f) { pendingNewFiles.push(f); });
     syncFileInput();
+    currentDoc = before;   // show the first newly added file
     renderPhotoGallery();
-
-// ចំណាត់ការ: ticking a choice opens its people boxes (total / female)
-document.querySelectorAll('.choice-cb').forEach(function(cb) {
-    cb.addEventListener('change', function() {
-        var box = cb.closest('.choice-box');
-        box.classList.toggle('on', cb.checked);
-        if (cb.checked) { var t = box.querySelector('.choice-num input'); if (t) t.focus(); }
-    });
-});
 }
 
 renderPhotoGallery();
