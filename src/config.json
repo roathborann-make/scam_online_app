@@ -641,7 +641,8 @@
     "field_p2_action": "ប្រភេទ (មនុស្ស)",
     "part2_action_name": "ចំណាត់ការ",
     "part2_field_occurrence_no": "កន្លែង",
-    "field_p2_detail": "ជនជាតិ · ចំណាត់ការ"
+    "field_p2_detail": "ជនជាតិ · ចំណាត់ការ",
+    "ui_col_files": "ឯកសារ"
   },
   "TOTAL_HIGHLIGHT_FIELDS": {
     "part1": [

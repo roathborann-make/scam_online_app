@@ -91,6 +91,7 @@
             {% for f in fields %}
             <col data-field="{{ f }}">
             {% endfor %}
+            <col style="width:96px;" class="no-print">
             <col style="width:80px;">
         </colgroup>
         <thead>
@@ -107,6 +108,7 @@
                 <th colspan="{{ span }}" style="background:var(--navy-deep); border: 2px solid var(--gold); border-bottom: none;"></th>
                 {% endif %}
                 {% endfor %}
+                <th rowspan="2" class="align-middle text-center no-print" style="background:var(--navy-deep); color:#fff; border-color:var(--navy-deep);">📎 {{ labels.ui_col_files }}</th>
                 <th rowspan="2" class="align-middle text-center no-print" style="background:var(--navy-deep); color:#fff; border-color:var(--navy-deep);">{{ labels.ui_col_action }}</th>
             </tr>
             <tr class="stick-1 field-head" data-sticky-top="46" style="height:46px;">
@@ -120,6 +122,7 @@
                 {% for f in fields %}
                 <th data-field="{{ f }}" class="text-center" style="background:{{ part.color }}; color:#fff;">{{ (labels[part.code + '_field_' + f] or labels['field_' + f]) }}</th>
                 {% endfor %}
+                <th class="text-center no-print" style="background:var(--navy-deep); color:#fff;">📎 {{ labels.ui_col_files }}</th>
                 <th class="text-center no-print" style="background:var(--navy-deep); color:#fff;">{{ labels.ui_col_action }}</th>
             </tr>
             {% endif %}
@@ -130,6 +133,7 @@
                     {% if f in numeric_fields and column_totals[f] %}{{ column_totals[f] | khr if f in CURRENCY_FIELDS else column_totals[f] }}{% elif f in CHECKBOX_FIELDS and column_totals[f] %}<div class="cell-tags fw-normal">{{ column_totals[f] | eth_chips }}</div>{% endif %}
                 </td>
                 {% endfor %}
+                <td class="no-print" style="background:var(--navy); border-color:var(--gold);"></td>
                 <td class="no-print" style="background:var(--navy); border-color:var(--gold);"></td>
             </tr>
         </thead>
@@ -154,6 +158,14 @@
                 <td data-field="{{ f }}">{{ r[f] }}</td>
                 {% endif %}
                 {% endfor %}
+                <td class="no-print text-center">
+                    {% set docs = (r.file_photo or '').split(',') | map('trim') | select | list %}
+                    {% if docs | length %}
+                    <button type="button" class="btn btn-sm btn-outline-secondary doc-open" data-files="{{ docs | join(',') }}" data-title="{{ loop.index }}. {{ r.province or '' }} · {{ r.record_date or '' }}" title="មើលឯកសារ">
+                        {% for d in docs %}{% set ext = d.split('.') | last | lower %}{{ '📕' if ext == 'pdf' else ('📘' if ext in ('doc', 'docx') else '🖼') }}{% endfor %}
+                    </button>
+                    {% else %}<span class="cell-none">-</span>{% endif %}
+                </td>
                 <td class="no-print text-nowrap action-col">
                     <a href="{{ url_for('edit_data', part_code=part.code, section_key=section.key, record_id=r.id) }}" class="btn btn-sm btn-outline-primary">✏️</a>
                     <form method="POST" action="{{ url_for('delete_data', part_code=part.code, section_key=section.key, record_id=r.id) }}" style="display:inline;" onsubmit="return confirm('{{ labels.ui_confirm_delete }}');">
@@ -162,12 +174,59 @@
                 </td>
             </tr>
             {% else %}
-            <tr><td colspan="{{ fields|length + 2 }}" class="text-center text-muted">{{ labels.ui_no_data }}</td></tr>
+            <tr><td colspan="{{ fields|length + 3 }}" class="text-center text-muted">{{ labels.ui_no_data }}</td></tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
 
+
+<div id="docView" class="no-print" style="display:none;position:fixed;top:0;right:0;bottom:0;width:min(50vw,820px);z-index:1060;background:#fff;box-shadow:-6px 0 24px rgba(0,0,0,.25);flex-direction:column;">
+  <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0B2E4F;color:#fff;">
+    <b id="docViewTitle" class="flex-grow-1 text-truncate"></b>
+    <a id="docViewOpen" href="#" target="_blank" rel="noopener" class="btn btn-sm btn-light py-0">↗ បើក</a>
+    <button type="button" class="btn btn-sm btn-light py-0" onclick="closeDocView()" aria-label="បិទ">✕</button>
+  </div>
+  <div id="docViewTabs" style="display:flex;gap:6px;padding:6px 10px;background:#F3F5F8;overflow-x:auto;"></div>
+  <div id="docViewBody" style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#E9ECEF;"></div>
+</div>
+<script>
+// 📎 column: show a record's attachments beside the table, to check the entered figures against them
+(function () {
+  var PREFIX = {{ url_for('uploaded_file', filename='PLACEHOLDER') | tojson }}.replace('PLACEHOLDER', '');
+  var view = document.getElementById('docView'), files = [], cur = 0, activeRow = null;
+  function kind(n) { var e = (n.split('.').pop() || '').toLowerCase(); return e === 'pdf' ? 'pdf' : (e === 'doc' || e === 'docx') ? 'word' : 'img'; }
+  function show(i) {
+    cur = i; var f = files[i], src = PREFIX + encodeURIComponent(f), body = document.getElementById('docViewBody');
+    document.getElementById('docViewOpen').href = src;
+    body.innerHTML = '';
+    var k = kind(f), el;
+    if (k === 'pdf') { el = document.createElement('iframe'); el.src = src + '#view=FitH'; el.style.cssText = 'width:100%;height:100%;border:0;background:#fff;'; }
+    else if (k === 'word') { el = document.createElement('div'); el.style.cssText = 'text-align:center;padding:20px;'; el.innerHTML = '<div style="font-size:3rem">📘</div><div>ឯកសារ Word មិនអាចបង្ហាញក្នុងកម្មវិធីបានទេ</div><a class="btn btn-primary mt-2" href="' + src + '" target="_blank" rel="noopener">⬇ ទាញយក</a>'; }
+    else { el = document.createElement('img'); el.src = src; el.alt = f; el.style.cssText = 'max-width:100%;max-height:100%;object-fit:contain;'; }
+    body.appendChild(el);
+    var tabs = document.getElementById('docViewTabs'); tabs.innerHTML = '';
+    tabs.style.display = files.length > 1 ? 'flex' : 'none';
+    files.forEach(function (n, j) {
+      var b = document.createElement('button'); b.type = 'button';
+      b.className = 'btn btn-sm ' + (j === i ? 'btn-dark' : 'btn-outline-secondary');
+      b.textContent = (kind(n) === 'pdf' ? '📕 ' : kind(n) === 'word' ? '📘 ' : '🖼 ') + (j + 1);
+      b.onclick = function () { show(j); }; tabs.appendChild(b);
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('.doc-open'); if (!btn) return;
+    files = btn.getAttribute('data-files').split(',').filter(Boolean);
+    document.getElementById('docViewTitle').textContent = '📎 ' + btn.getAttribute('data-title');
+    if (activeRow) activeRow.style.outline = '';
+    activeRow = btn.closest('tr'); activeRow.style.outline = '3px solid #F2B01E';
+    view.style.display = 'flex'; show(0);
+  });
+  window.closeDocView = function () { view.style.display = 'none'; document.getElementById('docViewBody').innerHTML = ''; if (activeRow) activeRow.style.outline = ''; };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && view.style.display === 'flex') closeDocView(); });
+  if (window.matchMedia('(max-width: 767.98px)').matches) view.style.width = '100vw';
+})();
+</script>
 <script>
 function openPicker(textId, pickerId) {
     var picker = document.getElementById(pickerId);
