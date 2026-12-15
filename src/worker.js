@@ -3,6 +3,7 @@ import * as L from './logic.js';
 import { env as nj, urlFor, matchRoute, DB, readSession, sessionCookie, hashPassword, checkPassword, legacyParams, ssoLoads, secureFilename } from './web.js';
 import { buildXlsx } from './xlsx.js';
 import { parseWorkbook, IMPORT_PARTS } from './excelImport.js';
+import * as S from './sitrep.js';
 
 const C = L.CFG;
 const { PARTS, PART_SECTIONS } = L;
@@ -23,6 +24,7 @@ async function ensureSchema(db) {
     [`CREATE TABLE IF NOT EXISTS record (id INTEGER PRIMARY KEY AUTOINCREMENT, part TEXT NOT NULL, section TEXT NOT NULL, ${cols}, file_photo TEXT, created_by TEXT, created_at TEXT)`],
     ['CREATE TABLE IF NOT EXISTS import_tmp (token TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)'],
     ['CREATE INDEX IF NOT EXISTS idx_record_part ON record(part, section)'],
+    ...S.SITREP_SCHEMA.map((q) => [q]),
     ['CREATE TABLE IF NOT EXISTS upload (name TEXT PRIMARY KEY, type TEXT, data BLOB NOT NULL, size INTEGER NOT NULL, created_at TEXT)']
   ]);
   const existing = new Set((await db.all('PRAGMA table_info(record)')).map((r) => r.name));
@@ -856,12 +858,126 @@ async function migrateUpload(ctx) {
   return Response.json({ ok: true, name, size: buf.byteLength });
 }
 
+/* ---------------- Situation report (AI) ---------------- */
+
+async function sitrepOr404(ctx, rid) {
+  const r = /^\d+$/.test(rid) ? await ctx.db.first('SELECT * FROM sitrep_report WHERE id = ?', [+rid]) : null;
+  if (!r) { ctx.flash('រកមិនឃើញរបាយការណ៍។', 'danger'); throw new Redirect(urlFor('sitrep_list')); }
+  return r;
+}
+const parseJson = (s, d) => { try { return s ? JSON.parse(s) : d; } catch (e) { return d; } };
+
+H.sitrep_list = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin', 'Editor');
+  if (ctx.request.method === 'POST') {
+    const title = (await ctx.f('title')).trim() || 'របាយការណ៍សង្ខេប ស្តីពីសភាពការណ៍បទល្មើសឆបោកតាមប្រព័ន្ធបច្ចេកវិទ្យា (Online Scams)';
+    const r = await ctx.db.run('INSERT INTO sitrep_report (title, intro, national, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)', [title, S.DEFAULT_INTRO, '', ctx.session.username, isoNow(), isoNow()]);
+    throw new Redirect(urlFor('sitrep_view', { rid: r.meta.last_row_id }));
+  }
+  const reports = await ctx.db.all('SELECT r.id, r.title, r.created_at, r.updated_at, (SELECT COUNT(*) FROM sitrep_province p WHERE p.report_id = r.id) AS n FROM sitrep_report r ORDER BY r.id DESC');
+  return render(ctx, 'sitrep_list.html', { reports, kh_year: L.khNum(L.nowKH().getUTCFullYear()) }, 'sitrep_list');
+};
+
+H.sitrep_view = async (ctx, a) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin', 'Editor');
+  const rep = await sitrepOr404(ctx, a.rid);
+  const rows = await ctx.db.all('SELECT province, data, file_names, updated_by, updated_at FROM sitrep_province WHERE report_id = ?', [rep.id]);
+  const byP = Object.fromEntries(rows.map((r) => [r.province, { ...parseJson(r.data, {}), file_names: r.file_names, updated_by: r.updated_by, updated_at: r.updated_at }]));
+  const provinces = S.PROVINCE_ORDER.map((p) => ({ name: p, got: !!byP[p], no_case: !!(byP[p] && byP[p].no_case) }));
+  const cur = ctx.arg('p') && S.PROVINCE_ORDER.includes(ctx.arg('p')) ? ctx.arg('p') : '';
+  const curData = cur ? byP[cur] || {} : {};
+  const curText = Object.fromEntries(S.POINTS.map(([k]) => [k, (curData[k] || []).join('\n')]));
+  const national = parseJson(rep.national, null);
+  return render(ctx, 'sitrep_view.html', {
+    rep, provinces, cur, cur_data: curData, cur_text: curText, points: S.POINTS, national_parts: S.NATIONAL_PARTS,
+    national_text: national ? S.nationalToText(national) : {}, has_national: !!national, n_got: rows.length,
+    ai_ready: !!ctx.env.ANTHROPIC_API_KEY
+  }, 'sitrep_view', a);
+};
+
+H.sitrep_extract = async (ctx, a) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin', 'Editor');
+  const province = ctx.arg('province');
+  if (!S.PROVINCE_ORDER.includes(province)) throw new HttpErr(400, 'province');
+  const p = S.extractPrompt(province);
+  return S.aiStream(ctx.env, p.system, '', ctx.request.body, p.suffix, 4000);
+};
+
+H.sitrep_province_save = async (ctx, a) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin', 'Editor');
+  const rep = await sitrepOr404(ctx, a.rid);
+  const province = await ctx.f('province');
+  if (!S.PROVINCE_ORDER.includes(province)) throw new HttpErr(400, 'province');
+  if (await ctx.f('remove')) {
+    await ctx.db.run('DELETE FROM sitrep_province WHERE report_id = ? AND province = ?', [rep.id, province]);
+    ctx.flash(`បានលុបរបាយការណ៍ ${province}។`, 'info');
+    throw new Redirect(urlFor('sitrep_view', { rid: rep.id }));
+  }
+  const data = { no_case: !!(await ctx.f('no_case')), status: (await ctx.f('status')).trim() };
+  for (const [k] of S.POINTS) data[k] = S.lines(await ctx.f(k));
+  await ctx.db.run(`INSERT INTO sitrep_province (report_id, province, data, file_names, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT(report_id, province) DO UPDATE SET data = excluded.data, file_names = COALESCE(NULLIF(excluded.file_names, ''), sitrep_province.file_names), updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
+  [rep.id, province, JSON.stringify(data), (await ctx.f('file_names')).slice(0, 500), ctx.session.username, isoNow()]);
+  await ctx.db.run('UPDATE sitrep_report SET updated_at = ? WHERE id = ?', [isoNow(), rep.id]);
+  ctx.flash(`✅ បានរក្សាទុករបាយការណ៍ ${province}។`, 'success');
+  const next = S.PROVINCE_ORDER[S.PROVINCE_ORDER.indexOf(province) + 1];
+  throw new Redirect(urlFor('sitrep_view', next ? { rid: rep.id, p: next } : { rid: rep.id }));
+};
+
+H.sitrep_generate = async (ctx, a) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin', 'Editor');
+  const rep = await sitrepOr404(ctx, a.rid);
+  const rows = await ctx.db.all('SELECT province, data FROM sitrep_province WHERE report_id = ?', [rep.id]);
+  const data = S.PROVINCE_ORDER.filter((p) => rows.some((r) => r.province === p)).map((p) => ({ province: p, ...parseJson(rows.find((r) => r.province === p).data, {}) }));
+  const missing = S.PROVINCE_ORDER.filter((p) => !rows.some((r) => r.province === p));
+  const text = `ចំនួនរបាយការណ៍ដែលទទួលបាន៖ ${data.length}/២៥។ ខេត្តមិនទាន់ផ្ញើ៖ ${missing.join(' ') || 'គ្មាន'}។\nទិន្នន័យខេត្ត (JSON)៖\n${JSON.stringify(data)}`;
+  return S.aiStream(ctx.env, S.nationalPrompt.system, '', JSON.stringify({ type: 'text', text }), '', 16000);
+};
+
+H.sitrep_national_save = async (ctx, a) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin', 'Editor');
+  const rep = await sitrepOr404(ctx, a.rid);
+  const t = {};
+  for (const [k] of S.NATIONAL_PARTS) t[k] = await ctx.f(`n_${k}`);
+  const title = (await ctx.f('title')).trim() || rep.title;
+  await ctx.db.run('UPDATE sitrep_report SET title = ?, intro = ?, national = ?, updated_at = ? WHERE id = ?', [title, (await ctx.f('intro')).trim(), JSON.stringify(S.textToNational(t)), isoNow(), rep.id]);
+  ctx.flash('✅ បានរក្សាទុករបាយការណ៍ជាតិ។', 'success');
+  throw new Redirect(urlFor('sitrep_view', { rid: rep.id }) + '#national');
+};
+
+H.sitrep_delete = async (ctx, a) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin');
+  const rep = await sitrepOr404(ctx, a.rid);
+  await ctx.db.batch([['DELETE FROM sitrep_province WHERE report_id = ?', [rep.id]], ['DELETE FROM sitrep_report WHERE id = ?', [rep.id]]]);
+  ctx.flash('បានលុបរបាយការណ៍។', 'info');
+  throw new Redirect(urlFor('sitrep_list'));
+};
+
+H.sitrep_print = async (ctx, a) => {
+  loginRequired(ctx);
+  const rep = await sitrepOr404(ctx, a.rid);
+  const rows = await ctx.db.all('SELECT province, data FROM sitrep_province WHERE report_id = ?', [rep.id]);
+  const byP = Object.fromEntries(rows.map((r) => [r.province, parseJson(r.data, {})]));
+  const table = S.PROVINCE_ORDER.filter((p) => byP[p]).map((p, i) => ({ n: L.khNum(i + 1), province: p, status: byP[p].no_case && !byP[p].status ? 'រាយការណ៍ថា គ្មានករណី Online Scams។' : byP[p].status || '' }));
+  const none = S.PROVINCE_ORDER.filter((p) => byP[p] && byP[p].no_case).map((p) => p.replace('រាជធានី', ''));
+  const n = rows.length;
+  const word = ctx.arg('word') === '1';
+  const res = await render(ctx, 'sitrep_print.html', {
+    rep, table, n_kh: L.khNum(n), all: n === 25, none, national: parseJson(rep.national, {}), word,
+    roman: ['I', 'II', 'III', 'IV', 'V', 'VI'], kh: L.khNum
+  });
+  if (!word) return res;
+  return new Response(res.body, { headers: { 'content-type': 'application/msword; charset=utf-8', 'content-disposition': `attachment; filename="Online_Scams_report_${rep.id}.doc"` } });
+};
+
 /* ---------------- dispatch ---------------- */
 
 const METHODS = {
   login: ['GET', 'POST'], add_data: ['GET', 'POST'], edit_data: ['GET', 'POST'], import_excel: ['GET', 'POST'], label_settings: ['GET', 'POST'],
   delete_data: ['POST'], upload_logo: ['POST'], remove_logo: ['POST'], save_option_list: ['POST'], user_add: ['POST'], user_edit: ['POST'],
-  user_reset_password: ['POST'], user_delete: ['POST'], import_excel_confirm: ['POST'], import_part4_locations_route: ['POST']
+  user_reset_password: ['POST'], user_delete: ['POST'], import_excel_confirm: ['POST'], import_part4_locations_route: ['POST'],
+  sitrep_list: ['GET', 'POST'], sitrep_extract: ['POST'], sitrep_province_save: ['POST'], sitrep_generate: ['POST'],
+  sitrep_national_save: ['POST'], sitrep_delete: ['POST']
 };
 
 export default {

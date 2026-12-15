@@ -139,7 +139,10 @@ export const ROUTES = {
   user_list: '/users', user_add: '/users/add', user_edit: '/users/edit/<user_id>',
   user_reset_password: '/users/reset_password/<user_id>', user_delete: '/users/delete/<user_id>',
   import_template: '/import/template', import_excel: '/import', import_excel_confirm: '/import/confirm',
-  import_part4_locations_route: '/part/part4/import-locations'
+  import_part4_locations_route: '/part/part4/import-locations',
+  sitrep_list: '/sitrep', sitrep_view: '/sitrep/<rid>', sitrep_extract: '/sitrep/<rid>/extract',
+  sitrep_province_save: '/sitrep/<rid>/province', sitrep_generate: '/sitrep/<rid>/generate',
+  sitrep_national_save: '/sitrep/<rid>/national', sitrep_print: '/sitrep/<rid>/print', sitrep_delete: '/sitrep/<rid>/delete'
 };
 
 export function urlFor(endpoint, params = {}) {

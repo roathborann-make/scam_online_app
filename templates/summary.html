@@ -15,6 +15,9 @@
               onsubmit="return confirm('ទាញបញ្ចូលទិន្នន័យគ្រប់ខេត្តទាំង ២៥ (ជំនួសទិន្នន័យផ្នែកនេះដែលមានស្រាប់)?');">
             <button type="submit" class="btn btn-sm btn-warning">📥 ទាញបញ្ចូលគ្រប់ខេត្ត</button>
         </form>
+        {% if session.get('permission') in ('Admin', 'Editor') %}
+        <a href="{{ url_for('sitrep_list') }}" class="btn btn-sm btn-success fw-bold">📝 របាយការណ៍សង្ខេបសភាពការណ៍ (AI)</a>
+        {% endif %}
         {% endif %}
         <button onclick="syncPrintText(); window.print();" class="btn btn-sm btn-outline-dark">🖨 Print Preview</button>
         <a href="{{ url_for('export_summary_excel', part_code=part.code, section_key=section.key, q=q, date_from=date_from, date_to=date_to) }}" class="btn btn-sm btn-outline-secondary" onclick="return appendPrintTextToLink(this)">⬇ Export Excel</a>

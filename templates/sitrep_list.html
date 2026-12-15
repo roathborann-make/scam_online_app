@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}របាយការណ៍សង្ខេបសភាពការណ៍ - Scam Online{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2" style="background: linear-gradient(90deg, #E8F0FE 0%, #E3FBF8 100%); padding: .7rem 1rem; border-radius: 8px; border-left: 4px solid #0E6E46;">
+    <h5 class="mb-0 fw-bold" style="color:#0E6E46;">📝 របាយការណ៍សង្ខេប ស្តីពីសភាពការណ៍ Online Scams (AI)</h5>
+    <a href="{{ url_for('report_data', part_code='part4', section_key='default') }}" class="btn btn-sm btn-secondary">⬅ {{ labels.ui_back }}</a>
+</div>
+<div class="card p-3 mb-3">
+    <form method="POST" class="d-flex gap-2 flex-wrap align-items-end">
+        <div class="flex-grow-1" style="min-width:260px;">
+            <label class="form-label fw-bold mb-1">បង្កើតរបាយការណ៍ថ្មី (មួយលើកនៃការប្រមូលរបាយការណ៍ពីខេត្ត)</label>
+            <input type="text" name="title" class="form-control" value="របាយការណ៍សង្ខេប ស្តីពីសភាពការណ៍បទល្មើសឆបោកតាមប្រព័ន្ធបច្ចេកវិទ្យា (Online Scams) តាមរបាយការណ៍របស់ស្នងការដ្ឋាននគរបាលរាជធានី-ខេត្ត ឆ្នាំ{{ kh_year }}">
+        </div>
+        <button type="submit" class="btn btn-success">➕ បង្កើត</button>
+    </form>
+</div>
+<div class="card p-0">
+    <table class="table table-hover mb-0 align-middle">
+        <thead class="table-light"><tr><th style="width:60px;">ល.រ</th><th>ចំណងជើង</th><th style="width:150px;">ខេត្តបានបញ្ចូល</th><th style="width:170px;">កែចុងក្រោយ</th><th style="width:220px;"></th></tr></thead>
+        <tbody>
+        {% for r in reports %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td><a href="{{ url_for('sitrep_view', rid=r.id) }}" class="fw-bold text-decoration-none">{{ r.title }}</a></td>
+            <td><span class="badge {{ 'bg-success' if r.n == 25 else 'bg-warning text-dark' }}">{{ r.n }} / 25</span></td>
+            <td class="small text-muted">{{ (r.updated_at or '')[:16] | replace('T', ' ') }}</td>
+            <td class="text-end">
+                <a href="{{ url_for('sitrep_view', rid=r.id) }}" class="btn btn-sm btn-primary">បើក</a>
+                <a href="{{ url_for('sitrep_print', rid=r.id) }}" target="_blank" class="btn btn-sm btn-outline-dark">🖨</a>
+                {% if session.get('permission') == 'Admin' %}
+                <form method="POST" action="{{ url_for('sitrep_delete', rid=r.id) }}" class="d-inline" onsubmit="return confirm('លុបរបាយការណ៍នេះ និងរបាយការណ៍ខេត្តទាំងអស់ក្នុងវា?');"><button class="btn btn-sm btn-outline-danger">🗑</button></form>
+                {% endif %}
+            </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted py-4">មិនទាន់មានរបាយការណ៍ — ចុច «បង្កើត» ខាងលើ</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

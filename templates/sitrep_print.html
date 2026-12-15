@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ rep.title }}</title>
+{% if not word %}<link href="https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&display=swap" rel="stylesheet">{% endif %}
+<style>
+  @page { size: A4 portrait; margin: 18mm 18mm 18mm 20mm; }
+  body { font-family: 'Battambang', 'Khmer OS Battambang', 'Khmer OS Siemreap', serif; font-size: 11.5pt; line-height: 1.85; color: #111; margin: 0; background: #fff; }
+  .bar { position: sticky; top: 0; background: #0B2E4F; color: #fff; padding: 10px 14px; display: flex; gap: 10px; align-items: center; z-index: 2; }
+  .bar button, .bar a { font: inherit; font-size: 11pt; padding: 6px 14px; border-radius: 8px; border: 0; cursor: pointer; text-decoration: none; background: #fff; color: #0B2E4F; }
+  .bar .go { background: #F2B01E; font-weight: 700; }
+  .page { max-width: 180mm; margin: 0 auto; padding: 14mm 0; }
+  h1 { font-family: 'Moul', 'Khmer OS Muol Light', serif; font-weight: 400; color: #1F4E79; font-size: 14pt; line-height: 1.9; text-align: center; margin: 0 0 10pt; }
+  p { margin: 0 0 6pt; text-align: justify; text-justify: inter-character; }
+  h2 { color: #1F4E79; font-size: 12pt; font-weight: 700; margin: 12pt 0 4pt; }
+  h3 { font-size: 11.5pt; font-weight: 700; margin: 8pt 0 3pt; }
+  ul { margin: 0 0 6pt; padding-left: 20pt; } li { text-align: justify; text-justify: inter-character; margin-bottom: 3pt; }
+  ol { margin: 0 0 6pt; padding-left: 22pt; }
+  table { width: 100%; border-collapse: collapse; font-size: 10.5pt; line-height: 1.7; margin: 4pt 0 8pt; }
+  th, td { border: 1px solid #7F98B5; padding: 4pt 6pt; vertical-align: top; }
+  th { background: #DCE6F2; color: #1F4E79; text-align: center; }
+  td.n { text-align: center; width: 9%; } td.p { color: #1F4E79; font-weight: 700; width: 20%; }
+  thead { display: table-header-group; } tr { break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  @media print { .bar { display: none; } .page { padding: 0; max-width: none; } }
+</style>
+</head>
+<body>
+{% if not word %}
+<div class="bar"><b style="flex:1">🖨 របាយការណ៍សង្ខេប</b><button class="go" onclick="window.print()">💾 Save as PDF / បោះពុម្ព</button><a href="{{ url_for('sitrep_print', rid=rep.id, word=1) }}">⬇ Word</a><button onclick="window.close()">✕</button></div>
+{% endif %}
+<div class="page">
+<h1>{{ rep.title }}</h1>
+{% if rep.intro %}<p>{{ rep.intro }}</p>{% endif %}
+<p>គិតមកដល់ពេលនេះ ទទួលបានរបាយការណ៍ពីរាជធានី-ខេត្ត ចំនួន <b>{{ n_kh }} / ២៥</b>{% if none %} (ក្នុងនោះ {{ none | join(' និង ' if none|length == 2 else ' ') }} រាយការណ៍ថា គ្មានករណី Online Scams){% endif %}។</p>
+{% if all %}<p><b>ទទួលបានរបាយការណ៍គ្រប់ទាំង ២៥ រាជធានី-ខេត្ត។</b></p>{% endif %}
+<p>ខ្លឹមសារសង្ខេបតាម ៥ ចំណុចខាងលើ មានដូចខាងក្រោម៖</p>
+
+<h2>I. ការវាយតម្លៃសភាពការណ៍ និងស្ថានភាពបច្ចុប្បន្ន</h2>
+<h3>១. ទិដ្ឋភាពទូទៅ</h3>
+<ul>{% for x in national.overview or [] %}<li>{{ x }}</li>{% endfor %}</ul>
+<h3>២. ស្ថានភាពតាមរាជធានី-ខេត្ត</h3>
+<table>
+  <thead><tr><th>ល.រ</th><th>រាជធានី-ខេត្ត</th><th>ស្ថានភាព និងលទ្ធផលសំខាន់ៗ (តាមរបាយការណ៍ខេត្ត)</th></tr></thead>
+  <tbody>{% for r in table %}<tr><td class="n">{{ r.n }}</td><td class="p">{{ r.province }}</td><td>{{ r.status }}</td></tr>{% endfor %}</tbody>
+</table>
+
+<h2>II. កលល្បិចនៃការប្រព្រឹត្តសកម្មភាពឆបោកតាមប្រព័ន្ធបច្ចេកវិទ្យា ជាពិសេសកលល្បិចថ្មីៗ</h2>
+{% for g in national.tactics or [] %}{% if g.heading %}<h3>{{ kh(loop.index) }}. {{ g.heading }}</h3>{% endif %}<ul>{% for x in g.items %}<li>{{ x }}</li>{% endfor %}</ul>{% endfor %}
+
+<h2>III. វិធានការបង្ការ ទប់ស្កាត់ និងបង្ក្រាប</h2>
+{% for g in national.measures or [] %}{% if g.heading %}<h3>{{ kh(loop.index) }}. {{ g.heading }}</h3>{% endif %}<ul>{% for x in g.items %}<li>{{ x }}</li>{% endfor %}</ul>{% endfor %}
+
+<h2>IV. បញ្ហាប្រឈម</h2>
+<ol>{% for c in national.challenges or [] %}<li>{% if c.title %}<b>{{ c.title }}៖</b> {% endif %}{{ c.text }}</li>{% endfor %}</ol>
+
+<h2>V. ទិសដៅ និងវិធានការបន្ត ដើម្បីបោសសម្អាត និងធានាមិនឱ្យបទល្មើសនេះកើតមានសាជាថ្មី</h2>
+<ol>{% for x in national.directions or [] %}<li>{{ x }}</li>{% endfor %}</ol>
+
+<h2>VI. សំណូមពរ និងសេចក្តីសន្និដ្ឋាន</h2>
+{% if national.requests %}<p><b>សំណូមពរ និងតម្រូវការរបស់រាជធានី-ខេត្ត៖</b></p><ul>{% for x in national.requests %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+{% if national.conclusion %}<p><b>សេចក្តីសន្និដ្ឋាន៖</b> {{ national.conclusion }}</p>{% endif %}
+<p>សេចក្តីដូចបានគោរពជម្រាបជូនខាងលើ សូម <b>ឯកឧត្តម នាយឧត្តមសេនីយ៍ អគ្គស្នងការនគរបាលជាតិ</b> មេត្តាជ្រាបជារបាយការណ៍។</p>
+</div>
+</body>
+</html>

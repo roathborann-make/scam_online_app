@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}{{ rep.title }} - Scam Online{% endblock %}
+{% block content %}
+<style>
+  .sr-chip{display:inline-block;padding:.35rem .7rem;border-radius:999px;font-size:.85rem;text-decoration:none;border:1px solid transparent;margin:0 .25rem .4rem 0}
+  .sr-got{background:#E3F4EC;color:#0E6E46}.sr-none{background:#FFF1D6;color:#8A5A00}.sr-miss{background:#FCE8EA;color:#9B2335}
+  .sr-cur{border-color:#0B2E4F;box-shadow:0 0 0 2px #F2B01E}
+  .sr-live{white-space:pre-wrap;background:#0B2E4F;color:#cfe0f2;font-size:.8rem;max-height:180px;overflow:auto;border-radius:8px;padding:.6rem;display:none}
+  .sr-ta{line-height:1.7}
+</style>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2" style="background: linear-gradient(90deg, #E8F0FE 0%, #E3FBF8 100%); padding: .7rem 1rem; border-radius: 8px; border-left: 4px solid #0E6E46;">
+    <h6 class="mb-0 fw-bold" style="color:#0E6E46; max-width:760px;">📝 {{ rep.title }}</h6>
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('sitrep_print', rid=rep.id) }}" target="_blank" class="btn btn-sm btn-warning fw-bold">🖨 មើល / PDF</a>
+        <a href="{{ url_for('sitrep_print', rid=rep.id, word=1) }}" class="btn btn-sm btn-outline-primary">⬇ Word</a>
+        <a href="{{ url_for('sitrep_list') }}" class="btn btn-sm btn-secondary">⬅ បញ្ជីរបាយការណ៍</a>
+    </div>
+</div>
+{% if not ai_ready %}
+<div class="alert alert-warning">⚠️ AI មិនទាន់ដំណើរការ — ត្រូវកំណត់ <b>ANTHROPIC_API_KEY</b> នៅក្នុង Cloudflare។ ទោះយ៉ាងណា បងនៅតែអាចបញ្ចូល និងកែខ្លឹមសារដោយដៃបាន។</div>
+{% endif %}
+
+<div class="card p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <b style="color:#0B2E4F;">① ជ្រើសខេត្ត ហើយបញ្ចូលរបាយការណ៍</b>
+        <span class="badge {{ 'bg-success' if n_got == 25 else 'bg-warning text-dark' }} fs-6">ទទួលបាន {{ n_got }} / 25</span>
+    </div>
+    <div>
+    {% for p in provinces %}
+        <a href="{{ url_for('sitrep_view', rid=rep.id, p=p.name) }}" class="sr-chip {{ 'sr-none' if p.no_case else ('sr-got' if p.got else 'sr-miss') }} {{ 'sr-cur' if p.name == cur }}">{{ '✓ ' if p.got }}{{ p.name }}</a>
+    {% endfor %}
+    </div>
+    <div class="small text-muted">🟢 បានបញ្ចូល · 🟡 គ្មានករណី · 🔴 មិនទាន់មាន</div>
+</div>
+
+{% if cur %}
+<div class="card p-3 mb-3" style="border-top:4px solid #145DA0;">
+    <h5 class="fw-bold" style="color:#145DA0;">{{ cur }}</h5>
+    <div class="p-2 mb-3 rounded" style="background:#F3F7FC;">
+        <label class="form-label fw-bold mb-1">🤖 ភ្ជាប់របាយការណ៍ខេត្ត (PDF ឬរូបថត — អាចជ្រើសច្រើន) ហើយឲ្យ AI អាន</label>
+        <div class="d-flex gap-2 flex-wrap">
+            <input type="file" id="srFiles" class="form-control" style="max-width:420px;" accept="application/pdf,image/jpeg,image/png,image/webp" multiple>
+            <button type="button" id="srRead" class="btn btn-primary" {{ 'disabled' if not ai_ready }}>🤖 AI អានរបាយការណ៍</button>
+        </div>
+        <div class="small text-muted mt-1">AI បំពេញប្រអប់ខាងក្រោមដោយស្វ័យប្រវត្តិ (~៣០–៩០ វិនាទី)។ សូមពិនិត្យ និងកែ មុនចុច «រក្សាទុក»។{% if cur_data.file_names %} · ឯកសារលើកមុន៖ {{ cur_data.file_names }}{% endif %}</div>
+        <div id="srLive" class="sr-live mt-2"></div>
+    </div>
+    <form method="POST" action="{{ url_for('sitrep_province_save', rid=rep.id) }}" id="srForm">
+        <input type="hidden" name="province" value="{{ cur }}">
+        <input type="hidden" name="file_names" id="srFileNames" value="">
+        <div class="form-check mb-2">
+            <input class="form-check-input" type="checkbox" name="no_case" id="srNoCase" value="1" {{ 'checked' if cur_data.no_case }}>
+            <label class="form-check-label" for="srNoCase">ខេត្តរាយការណ៍ថា <b>គ្មានករណី Online Scams</b></label>
+        </div>
+        <label class="form-label fw-bold mb-1" style="color:#0B2E4F;">ស្ថានភាព និងលទ្ធផលសំខាន់ៗ <span class="fw-normal text-muted small">(២–៤ ប្រយោគ → តារាង I.២)</span></label>
+        <textarea name="status" id="sr_status" rows="3" class="form-control sr-ta mb-3" style="border:2px solid #F2B01E;">{{ cur_data.status or '' }}</textarea>
+        <div class="row g-3">
+        {% for pt in points %}
+            <div class="col-md-6">
+                <label class="form-label fw-bold mb-1">{{ pt[1] }} <span class="fw-normal text-muted small">(មួយជួរ = មួយចំណុច)</span></label>
+                <textarea name="{{ pt[0] }}" id="sr_{{ pt[0] }}" rows="5" class="form-control sr-ta">{{ cur_text[pt[0]] }}</textarea>
+            </div>
+        {% endfor %}
+        </div>
+        <div class="d-flex gap-2 mt-3 flex-wrap">
+            <button type="submit" class="btn btn-success fw-bold">💾 រក្សាទុក ហើយទៅខេត្តបន្ទាប់</button>
+            {% if cur_data.updated_at %}
+            <button type="submit" name="remove" value="1" class="btn btn-outline-danger" onclick="return confirm('លុបរបាយការណ៍ {{ cur }}?');">🗑 លុប</button>
+            <span class="small text-muted align-self-center">កែចុងក្រោយ៖ {{ cur_data.updated_by }} · {{ (cur_data.updated_at or '')[:16] | replace('T', ' ') }}</span>
+            {% endif %}
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="card p-3 mb-3" id="national" style="border-top:4px solid #F2B01E;">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+        <b style="color:#0B2E4F;">② របាយការណ៍សង្ខេបថ្នាក់ជាតិ</b>
+        <button type="button" id="srGen" class="btn btn-warning fw-bold" {{ 'disabled' if not ai_ready or not n_got }}>🤖 AI សរសេររបាយការណ៍ជាតិ ({{ n_got }} ខេត្ត)</button>
+    </div>
+    <div class="small text-muted mb-2">AI ចងក្រងខ្លឹមសារពីខេត្តទាំងអស់ជារបាយការណ៍តាមទម្រង់ I–VI (~១–៣ នាទី)។ តារាង I.២ និងចំនួនខេត្ត គណនាដោយស្វ័យប្រវត្តិ។ <b>ក្នុងប្រអប់ II និង III៖</b> ជួរដែលចាប់ផ្តើមដោយ <code>#</code> = ចំណងជើងរង។ <b>IV៖</b> «ចំណងជើង៖ ខ្លឹមសារ»។</div>
+    <div id="srGenLive" class="sr-live mb-2"></div>
+    <form method="POST" action="{{ url_for('sitrep_national_save', rid=rep.id) }}" id="srNat">
+        <label class="form-label fw-bold mb-1">ចំណងជើង</label>
+        <textarea name="title" rows="2" class="form-control sr-ta mb-2">{{ rep.title }}</textarea>
+        <label class="form-label fw-bold mb-1">សេចក្តីផ្តើម</label>
+        <textarea name="intro" rows="4" class="form-control sr-ta mb-2">{{ rep.intro or '' }}</textarea>
+        {% for np in national_parts %}
+        <label class="form-label fw-bold mb-1 mt-2">{{ np[1] }}</label>
+        <textarea name="n_{{ np[0] }}" id="n_{{ np[0] }}" rows="{{ 4 if np[0] in ('conclusion', 'requests', 'overview') else 7 }}" class="form-control sr-ta">{{ national_text[np[0]] or '' }}</textarea>
+        {% endfor %}
+        <div class="d-flex gap-2 mt-3 flex-wrap">
+            <button type="submit" class="btn btn-success fw-bold">💾 រក្សាទុករបាយការណ៍ជាតិ</button>
+            <a href="{{ url_for('sitrep_print', rid=rep.id) }}" target="_blank" class="btn btn-warning">🖨 មើល / PDF</a>
+        </div>
+    </form>
+</div>
+
+<script>
+(function () {
+  function sse(res, onText) {
+    var reader = res.body.getReader(), dec = new TextDecoder(), buf = '', all = '';
+    function pump() {
+      return reader.read().then(function (r) {
+        if (r.done) return all;
+        buf += dec.decode(r.value, { stream: true });
+        var parts = buf.split('\n\n'); buf = parts.pop();
+        parts.forEach(function (ev) {
+          var line = ev.split('\n').filter(function (l) { return l.indexOf('data:') === 0; }).map(function (l) { return l.slice(5).trim(); }).join('');
+          if (!line) return;
+          try {
+            var d = JSON.parse(line);
+            if (d.type === 'content_block_delta' && d.delta && d.delta.text) { all += d.delta.text; onText(all); }
+            if (d.type === 'error') throw new Error(d.error && d.error.message || 'error');
+          } catch (e) { if (e.message && e.message !== 'Unexpected end of JSON input' && !/JSON/.test(e.message)) throw e; }
+        });
+        return pump();
+      });
+    }
+    return pump();
+  }
+  function jsonOf(t) { var a = t.indexOf('{'), b = t.lastIndexOf('}'); return JSON.parse(t.slice(a, b + 1)); }
+  function fail(box, res) { return res.text().then(function (t) { box.textContent = '❌ ' + res.status + ' ' + t.slice(0, 400); }); }
+  function b64(file) { return new Promise(function (ok, bad) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1]); }; r.onerror = bad; r.readAsDataURL(file); }); }
+
+  var readBtn = document.getElementById('srRead');
+  if (readBtn) readBtn.addEventListener('click', function () {
+    var files = Array.prototype.slice.call(document.getElementById('srFiles').files || []);
+    var box = document.getElementById('srLive');
+    if (!files.length) { alert('សូមជ្រើសឯកសារ PDF ឬរូបថតជាមុនសិន'); return; }
+    var big = files.reduce(function (s, f) { return s + f.size; }, 0);
+    if (big > 24 * 1024 * 1024) { alert('ឯកសារធំពេក (លើស 24 MB) — សូមបំបែក ឬបង្រួម PDF'); return; }
+    readBtn.disabled = true; box.style.display = 'block'; box.textContent = '⏳ កំពុងផ្ញើឯកសារ…';
+    Promise.all(files.map(function (f) {
+      return b64(f).then(function (d) {
+        var pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+        return JSON.stringify(pdf ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: d } }
+                                  : { type: 'image', source: { type: 'base64', media_type: f.type || 'image/jpeg', data: d } });
+      });
+    })).then(function (blocks) {
+      box.textContent = '🤖 AI កំពុងអាន…';
+      return fetch('{{ url_for("sitrep_extract", rid=rep.id, province=cur) }}', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: blocks.join(',') });
+    }).then(function (res) {
+      if (!res.ok) return fail(box, res);
+      return sse(res, function (t) { box.textContent = t; box.scrollTop = box.scrollHeight; }).then(function (all) {
+        var d = jsonOf(all);
+        document.getElementById('sr_status').value = d.status || '';
+        document.getElementById('srNoCase').checked = !!d.no_case;
+        {% for pt in points %}document.getElementById('sr_{{ pt[0] }}').value = (d['{{ pt[0] }}'] || []).join('\n');
+        {% endfor %}
+        document.getElementById('srFileNames').value = files.map(function (f) { return f.name; }).join(', ');
+        box.textContent = '✅ AI បានអានរួច — សូមពិនិត្យ និងកែប្រអប់ខាងក្រោម រួចចុច «រក្សាទុក»';
+      });
+    }).catch(function (e) { box.textContent = '❌ ' + e.message; }).then(function () { readBtn.disabled = false; });
+  });
+
+  var genBtn = document.getElementById('srGen');
+  if (genBtn) genBtn.addEventListener('click', function () {
+    if ({{ 'true' if has_national else 'false' }} && !confirm('AI នឹងសរសេរជំនួសខ្លឹមសារជាតិដែលមានស្រាប់ (មិនទាន់រក្សាទុកទេ រហូតដល់បងចុច «រក្សាទុក»)។ បន្ត?')) return;
+    var box = document.getElementById('srGenLive');
+    genBtn.disabled = true; box.style.display = 'block'; box.textContent = '🤖 AI កំពុងសរសេរ…';
+    fetch('{{ url_for("sitrep_generate", rid=rep.id) }}', { method: 'POST' }).then(function (res) {
+      if (!res.ok) return fail(box, res);
+      return sse(res, function (t) { box.textContent = t; box.scrollTop = box.scrollHeight; }).then(function (all) {
+        var n = jsonOf(all);
+        var grp = function (g) { return (g || []).map(function (x) { return ['# ' + (x.heading || '')].concat(x.items || []).join('\n'); }).join('\n\n'); };
+        document.getElementById('n_overview').value = (n.overview || []).join('\n');
+        document.getElementById('n_tactics').value = grp(n.tactics);
+        document.getElementById('n_measures').value = grp(n.measures);
+        document.getElementById('n_challenges').value = (n.challenges || []).map(function (c) { return (c.title || '') + '៖ ' + (c.text || ''); }).join('\n');
+        document.getElementById('n_directions').value = (n.directions || []).join('\n');
+        document.getElementById('n_requests').value = (n.requests || []).join('\n');
+        document.getElementById('n_conclusion').value = n.conclusion || '';
+        box.textContent = '✅ AI បានសរសេររួច — សូមពិនិត្យ កែ ហើយចុច «រក្សាទុករបាយការណ៍ជាតិ»';
+        document.getElementById('srNat').scrollIntoView({ behavior: 'smooth' });
+      });
+    }).catch(function (e) { box.textContent = '❌ ' + e.message; }).then(function () { genBtn.disabled = false; });
+  });
+})();
+</script>
+{% endblock %}
