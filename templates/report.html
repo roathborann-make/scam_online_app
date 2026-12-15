@@ -126,7 +126,7 @@
                 <td class="text-center fw-bold" style="background:var(--navy); color:var(--amber); border-color:var(--gold);">សរុប / TOTAL</td>
                 {% for f in fields %}
                 <td data-field="{{ f }}" class="text-center fw-bold" style="background:var(--navy); color:var(--amber); border-color:var(--gold);">
-                    {% if f in numeric_fields and column_totals[f] %}{{ column_totals[f] | khr if f in CURRENCY_FIELDS else column_totals[f] }}{% endif %}
+                    {% if f in numeric_fields and column_totals[f] %}{{ column_totals[f] | khr if f in CURRENCY_FIELDS else column_totals[f] }}{% elif f in CHECKBOX_FIELDS and column_totals[f] %}<div class="cell-tags fw-normal">{{ column_totals[f] | eth_chips }}</div>{% endif %}
                 </td>
                 {% endfor %}
                 <td class="no-print" style="background:var(--navy); border-color:var(--gold);"></td>

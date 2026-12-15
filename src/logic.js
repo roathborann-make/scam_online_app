@@ -411,6 +411,7 @@ export async function buildSummary(db, labels, partCode, sectionKey, fields, q, 
   }
   const totalCount = rows.reduce((s, r) => s + r.record_count, 0);
   const grand = Object.fromEntries(numericFields.map((f) => [f, rows.reduce((s, r) => s + r[`sum_${f}`], 0)]));
+  for (const f of textFields) if (CHECKBOX_FIELDS.has(f)) grand[f] = mergeChoices(rows.map((r) => r[`text_${f}`]));
   if (partCode === 'part4' && fields.includes('period_from') && fields.includes('period_to')) {
     const per = new Map();
     for (const r of raw) if (!per.has(r.province)) per.set(r.province, [r.period_from || '', r.period_to || '']);

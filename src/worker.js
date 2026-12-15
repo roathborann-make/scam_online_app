@@ -568,6 +568,7 @@ H.report_detail = async (ctx, a) => {
   let fv = L.fieldsVersion(fields);
   const numericFields = fields.filter((f) => L.NUMERIC_FIELDS.has(f));
   const columnTotals = Object.fromEntries(numericFields.map((f) => [f, rows.reduce((s, r) => s + L.fieldNumericValue(r[f], f), 0)]));
+  for (const f of fields) if (L.CHECKBOX_FIELDS.has(f)) columnTotals[f] = L.mergeChoices(rows.map((r) => r[f]));
   const [cb, cbg] = await L.categoryBreakdown(ctx.db, a.part_code, a.section_key, fields, q, dateFrom, dateTo, province);
   const labels = await ctx.labels();
   const trio = {};
@@ -622,13 +623,13 @@ H.export_summary_excel = async (ctx, a) => {
     const row = [i + 1];
     if (a.part_code === 'part4') row.push(r.report_period || '');
     row.push(r.province);
-    for (const f of agg.summary_fields) row.push(agg.numeric_fields.includes(f) ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(r[`sum_${f}`]) : r[`sum_${f}`]) : r[`text_${f}`]);
+    for (const f of agg.summary_fields) row.push(agg.numeric_fields.includes(f) ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(r[`sum_${f}`]) : r[`sum_${f}`]) : L.isPairField(f) ? L.genderDisplay(r[`text_${f}`]) : r[`text_${f}`]);
     rows.push(row);
   });
   const total = [''];
   if (a.part_code === 'part4') total.push('');
   total.push('សរុប / TOTAL');
-  for (const f of agg.summary_fields) total.push(agg.numeric_fields.includes(f) ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(agg.grand_total[f]) : agg.grand_total[f]) : '');
+  for (const f of agg.summary_fields) total.push(agg.numeric_fields.includes(f) ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(agg.grand_total[f]) : agg.grand_total[f]) : L.CHECKBOX_FIELDS.has(f) ? L.genderDisplay(agg.grand_total[f]) : '');
   rows.push(total);
   return xlsxResponse(buildXlsx([{ name: 'Summary', rows, styles }]), `scam_online_${a.part_code}_${a.section_key}_summary_${stamp()}.xlsx`);
 };
@@ -643,8 +644,9 @@ H.export_excel = async (ctx, a) => {
   const rows = [], styles = {};
   titleRows(ctx, rows, styles);
   styles[rows.length] = 1;
-  rows.push(['No', ...fields.map((f) => C.FIELD_LABELS[f]), 'Created By', 'Created At']);
-  data.forEach((r, i) => rows.push([i + 1, ...fields.map((f) => (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(r[f]) : r[f])), r.created_by, r.created_at]));
+  const labels = await ctx.labels();
+  rows.push(['No', ...fields.map((f) => L.fieldLabel(labels, a.part_code, f)), 'Created By', 'Created At']);
+  data.forEach((r, i) => rows.push([i + 1, ...fields.map((f) => (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(r[f]) : L.CHECKBOX_FIELDS.has(f) ? L.genderDisplay(r[f]) : r[f])), r.created_by, r.created_at]));
   return xlsxResponse(buildXlsx([{ name: section.name_en.slice(0, 31), rows, styles }]), `scam_online_${a.part_code}_${a.section_key}_${stamp()}.xlsx`);
 };
 
@@ -687,7 +689,7 @@ async function exportPrint(ctx, a, summary) {
     const sf = agg.summary_fields;
     cols = ['No', 'ខេត្ត', ...sf.map((f) => L.fieldLabel(labels, a.part_code, f))];
     groupPlan = section.groups ? [[null, 2], ...L.buildGroupHeaderPlan(a.part_code, section, sf)] : null;
-    totalRow = [['សរុប / TOTAL', 2], ...sf.map((f) => { const v = agg.numeric_fields.includes(f) ? agg.grand_total[f] || 0 : 0; return [v ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(v) : String(v)) : '', 1]; })];
+    totalRow = [['សរុប / TOTAL', 2], ...sf.map((f) => { if (L.CHECKBOX_FIELDS.has(f)) return [L.genderDisplay(agg.grand_total[f]) || '', 1]; const v = agg.numeric_fields.includes(f) ? agg.grand_total[f] || 0 : 0; return [v ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(v) : String(v)) : '', 1]; })];
     bodyRows = agg.summary_rows.map((r, i) => [String(i + 1), r.province, ...sf.map((f) => (agg.numeric_fields.includes(f) ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(r[`sum_${f}`]) : r[`sum_${f}`] || '') : L.isPairField(f) ? L.genderDisplay(r[`text_${f}`]) || '' : r[`text_${f}`] || ''))]);
     count = agg.total_count;
   } else {
@@ -695,7 +697,8 @@ async function exportPrint(ctx, a, summary) {
     cols = ['No', ...fields.map((f) => L.fieldLabel(labels, a.part_code, f))];
     groupPlan = section.groups ? [[null, 1], ...L.buildGroupHeaderPlan(a.part_code, section, fields)] : null;
     const totals = Object.fromEntries(fields.filter((f) => L.NUMERIC_FIELDS.has(f)).map((f) => [f, rows.reduce((s, r) => s + L.fieldNumericValue(r[f], f), 0)]));
-    totalRow = [['សរុប / TOTAL', 2], ...fields.slice(1).map((f) => [totals[f] ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(totals[f]) : String(totals[f])) : '', 1])];
+    for (const f of fields) if (L.CHECKBOX_FIELDS.has(f)) totals[f] = L.mergeChoices(rows.map((r) => r[f]));
+    totalRow = [['សរុប / TOTAL', 2], ...fields.slice(1).map((f) => L.CHECKBOX_FIELDS.has(f) ? [L.genderDisplay(totals[f]) || '', 1] : [totals[f] ? (L.CURRENCY_FIELDS.has(f) ? L.formatKhr(totals[f]) : String(totals[f])) : '', 1])];
     bodyRows = rows.map((r, i) => [String(i + 1), ...fields.map((f) => fmt(r[f], f))]);
     count = rows.length;
   }

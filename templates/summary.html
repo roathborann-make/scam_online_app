@@ -290,7 +290,7 @@ function changeYear(year) {
                 <td colspan="{{ 3 if part.code == 'part4' else 2 }}" class="text-center fw-bold" style="background:var(--navy); color:var(--amber); border-color:var(--gold);">សរុប / TOTAL</td>
                 {% for f in summary_fields %}
                 <td data-field="{{ f }}" class="text-center fw-bold" style="background:var(--navy); color:var(--amber); border-color:var(--gold);">
-                    {% if f in numeric_fields %}<span class="{{ 'money' if f in CURRENCY_FIELDS }}">{{ (grand_total[f] | khr if f in CURRENCY_FIELDS else grand_total[f]) if grand_total[f] else '' }}</span>{% endif %}
+                    {% if f in numeric_fields %}<span class="{{ 'money' if f in CURRENCY_FIELDS }}">{{ (grand_total[f] | khr if f in CURRENCY_FIELDS else grand_total[f]) if grand_total[f] else '' }}</span>{% elif f in CHECKBOX_FIELDS and grand_total[f] %}<div class="cell-tags fw-normal">{{ grand_total[f] | eth_chips }}</div>{% endif %}
                 </td>
                 {% endfor %}
                 <td class="no-print" style="background:var(--navy); color:var(--amber); border-color:var(--gold);"></td>
