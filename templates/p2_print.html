@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if kind == 'daily' %}លទ្ធផលបង្ក្រាប ONLINE SCAMS{% elif kind == 'monthly' %}លទ្ធផលបង្ក្រាប Online Scams ឆ្នាំ{{ year }}{% else %}ជនបរទេសដែលពាក់ព័ន្ធបទល្មើស (Online Scams){% endif %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Siemreap&family=Moul&family=Bokor&display=swap" rel="stylesheet">
+<style>
+  /* The look of the official Excel templates: Khmer OS Siemreap body, Khmer Mool titles, Office theme fills */
+  @page { size: A4 {{ 'landscape' if kind == 'daily' else 'portrait' }}; margin: 10mm 8mm; }
+  @page wide { size: A4 landscape; margin: 10mm 8mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
+  body { font-family: 'Khmer OS Siemreap', 'Siemreap', sans-serif; font-size: 11pt; color: #000; margin: 0; background: #fff; }
+  .bar { position: sticky; top: 0; background: #0B2E4F; color: #fff; padding: 10px 14px; display: flex; gap: 10px; align-items: center; z-index: 2; font-family: sans-serif; }
+  .bar button { font: inherit; padding: 6px 16px; border-radius: 8px; border: 0; cursor: pointer; background: #F2B01E; color: #0B2E4F; font-weight: 700; }
+  .sheet { margin: 0 auto; padding: 8mm 6mm; width: max-content; }
+  .sheet + .sheet { break-before: page; }
+  .sheet.wide { page: wide; }
+  .mool { font-family: 'Khmer OS Muol Light', 'Khmer Mool1', 'Moul', serif; font-weight: 400; }
+  .bokor { font-family: 'Khmer OS Bokor', 'Bokor', serif; font-weight: 400; }
+  .ttl { text-align: center; line-height: 2.1; margin-bottom: 4pt; }
+  .blue { color: #0000FF; } .red { color: #FF0000; }
+  table { border-collapse: collapse; }
+  th, td { text-align: center; vertical-align: middle; padding: 1pt 4pt; font-weight: 400; white-space: nowrap; height: 21pt; }
+  .grid th, .grid td { border: 1px solid #000; }
+  .grid tbody td, .grid tbody th { border-top: 1px dotted #777; border-bottom: 1px dotted #777; }
+  .soft th, .soft td { border: 1px solid #BFBFBF; }
+  .l { text-align: left; }
+  .b { font-weight: 700; }
+  .g6 { background: #C5E0B3; } .g8 { background: #E2EFDA; } .o8 { background: #FBE4D5; } .y8 { background: #FFF2CC; } .bl8 { background: #D9E1F2; }
+  thead { display: table-header-group; } tr { break-inside: avoid; }
+  .gap { height: 14pt; }
+  @media print { .bar { display: none; } .sheet { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar"><span>{{ n_records }} កំណត់ត្រា · ទម្រង់ផ្លូវការ</span><span style="flex:1"></span><button type="button" onclick="window.print()">🖨 បោះពុម្ព / Save as PDF</button></div>
+
+{% if kind == 'daily' %}
+<div class="sheet">
+  <div class="ttl mool" style="font-size:11pt;">លទ្ធផលបង្រ្កាប ONLINE SCAMS<br>{{ period_text }}</div>
+  <table class="grid">
+    <thead>
+      <tr class="bokor">
+        <th rowspan="2">ល.រ</th><th rowspan="2" style="min-width:150pt;">ចំណុច</th><th rowspan="2">ភូមិ</th><th rowspan="2">ឃុំ/សង្កាត់</th><th rowspan="2">ស្រុក/ក្រុង</th><th rowspan="2">រាជធានី/ខេត្ត</th>
+        <th>កាលបរិច្ឆេទ</th><th rowspan="2">ចំណាត់ការ</th><th rowspan="2">ទីតាំង</th><th rowspan="2">មនុស្ស</th><th rowspan="2" class="o8">ស្រី</th>
+        {% if rep.nats | length %}<th colspan="{{ (rep.nats | length) * 2 }}">សញ្ជាតិ</th>{% endif %}
+      </tr>
+      <tr><th class="bokor">បង្រ្កាប</th>{% for n in rep.nats %}<th>{{ n }}</th><th class="o8">ស្រី</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+    {% for x in rep.rows %}
+      <tr>
+        {% if x.no != '' %}<td rowspan="{{ x.span }}">{{ x.no }}</td>{% endif %}
+        <td class="l">{{ x.r.suspicious_location or '' }}</td><td>{{ x.r.village or '' }}</td><td>{{ x.r.commune or '' }}</td><td>{{ x.r.district or '' }}</td><td>{{ x.r.province }}</td>
+        <td>{{ x.r.record_date | replace('-', '.') }}</td><td>{{ x.acts | join(', ') }}</td><td>{{ x.places or '' }}</td><td>{{ x.t or '' }}</td><td class="o8">{{ x.f or '' }}</td>
+        {% for n in rep.nats %}{% set v = x.nat[n] %}<td>{{ v[0] if v and v[0] else '' }}</td><td class="o8">{{ v[1] if v and v[1] else '' }}</td>{% endfor %}
+      </tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr class="g6"><td colspan="8" class="bokor">សរុប</td><td>{{ rep.total.places }}</td><td>{{ rep.total.t }}</td><td>{{ rep.total.f }}</td>
+      {% for n in rep.nats %}<td>{{ rep.total.nat[n][0] or '' }}</td><td>{{ rep.total.nat[n][1] or '' }}</td>{% endfor %}</tr></tfoot>
+  </table>
+  <div class="gap"></div>
+  <table class="grid">
+    <thead>
+      <tr class="bokor"><th rowspan="2" style="min-width:230pt;">ចំណាត់ការ</th><th rowspan="2">មនុស្ស</th><th rowspan="2" class="o8">ស្រី</th>{% if rep.nats | length %}<th colspan="{{ (rep.nats | length) * 2 }}">សញ្ជាតិ</th>{% endif %}</tr>
+      <tr>{% for n in rep.nats %}<th>{{ n }}</th><th class="o8">ស្រី</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+    {% for a in rep.acts %}{% set c = rep.cross[a] %}
+      <tr><td class="l">{{ a }}</td><td>{{ c.t or '' }}</td><td class="o8">{{ c.f or '' }}</td>{% for n in rep.nats %}<td>{{ c.nat[n][0] or '' }}</td><td class="o8">{{ c.nat[n][1] or '' }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr class="g6"><td class="bokor">សរុប</td><td>{{ rep.total.t }}</td><td>{{ rep.total.f }}</td>{% for n in rep.nats %}<td>{{ rep.total.nat[n][0] or '' }}</td><td>{{ rep.total.nat[n][1] or '' }}</td>{% endfor %}</tr></tfoot>
+  </table>
+</div>
+
+{% elif kind == 'monthly' %}
+<div class="sheet">
+  <div class="ttl mool blue" style="font-size:14pt;">លទ្ធផលបង្រ្កាប Online Scams ឆ្នាំ{{ year }}</div>
+  <table class="soft">
+    <thead><tr style="height:50pt;"><th></th><th></th><th class="g8 b">ទីតាំង</th><th class="g8 b">មនុស្ស</th>{% for n in rep.nats %}<th style="writing-mode:vertical-rl;transform:rotate(180deg);height:60pt;">{{ n }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% set ns = namespace(pl=0, t=0) %}
+    {% for p in rep.periods %}{% set c = rep.by[p.key] %}{% set ns.pl = ns.pl + c.places %}{% set ns.t = ns.t + c.t %}
+      <tr><td class="red">{{ p.year }}</td><td class="b {{ 'bl8' if p.manual }}">{{ p.year if p.manual else p.label }}</td><td class="g8 b">{{ c.places or '' }}</td><td class="g8 b {{ '' if p.manual else 'red' }}">{{ c.t or '' }}</td>{% for n in rep.nats %}<td>{{ c.nat[n] or '' }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr class="b blue"><td></td><td class="g8">សរុបរួម</td><td class="g8">{{ ns.pl }}</td><td class="g8">{{ ns.t }}</td>{% for n in rep.nats %}{% set s = namespace(v=0) %}{% for p in rep.periods %}{% set s.v = s.v + (rep.by[p.key].nat[n] or 0) %}{% endfor %}<td>{{ s.v or '' }}</td>{% endfor %}</tr></tfoot>
+  </table>
+  {% for a in rep.acts %}
+  <div class="gap"></div>
+  <table class="soft">
+    <thead><tr style="height:50pt;"><th></th><th></th><th class="g8 b">មនុស្ស</th>{% for n in rep.nats %}<th style="writing-mode:vertical-rl;transform:rotate(180deg);height:60pt;">{{ n }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% set ns = namespace(t=0) %}
+    {% for p in rep.periods %}{% set c = rep.by[p.key].act[a] %}{% set ns.t = ns.t + (c.t if c else 0) %}
+      <tr><td class="red">{{ p.year }}</td><td class="b {{ 'bl8' if p.manual }}">{{ p.year if p.manual else p.label }}</td><td class="g8 b">{{ c.t if c and c.t else '' }}</td>{% for n in rep.nats %}<td>{{ c.nat[n] if c and c.nat[n] else '' }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr class="b blue"><td></td><td class="g8">{{ a }}</td><td class="g8">{{ ns.t }}</td>{% for n in rep.nats %}{% set s = namespace(v=0) %}{% for p in rep.periods %}{% set c = rep.by[p.key].act[a] %}{% set s.v = s.v + (c.nat[n] if c and c.nat[n] else 0) %}{% endfor %}<td>{{ s.v or '' }}</td>{% endfor %}</tr></tfoot>
+  </table>
+  {% endfor %}
+</div>
+<div class="sheet">
+  <div class="ttl mool blue" style="font-size:14pt;">រាជធានី ខេត្ត ដែលបានបង្រ្កាប Online Scams</div>
+  <table class="grid">
+    <thead class="mool"><tr style="height:28pt;"><th>ល.រ</th><th>រាជធានី ខេត្ត</th><th>សរុបទីតាំង</th>{% for p in rep.provPeriods %}<th>{{ ('ឆ្នាំ' + p.year) if p.manual else ('ខែ' + p.label) }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for r in rep.provRows %}<tr><td>{{ loop.index }}</td><td class="l">{{ r.name }}</td><td>{{ r.total }}</td>{% for v in r.vals %}<td>{{ v or '' }}</td>{% endfor %}</tr>{% endfor %}
+    </tbody>
+    <tfoot><tr class="b"><td></td><td class="mool">សរុបរួម</td><td>{{ rep.provTotal }}</td>{% for v in rep.provTotals %}<td>{{ v }}</td>{% endfor %}</tr></tfoot>
+  </table>
+</div>
+
+{% else %}
+<div class="sheet">
+  <div class="ttl mool" style="font-size:12pt;color:#0000CC;">ជនបរទេសដែលពាក់ព័ន្ធបទល្មើស (Online Scams)<br>{{ period_text }}</div>
+  <table class="grid">
+    <thead>
+      <tr class="mool y8" style="font-size:12pt;"><th rowspan="2">ល.រ</th><th rowspan="2" style="min-width:80pt;">សញ្ជាតិ</th><th>ឃាត់ខ្លួន</th><th colspan="{{ rep.acts | length }}">ចំណាត់ការ</th></tr>
+      <tr class="y8" style="font-size:11pt;"><th class="mool">សរុប</th>{% for a in rep.acts %}<th style="white-space:normal;max-width:80pt;">{{ a }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+    {% for r in rep.total.rows %}<tr><td>{{ loop.index }}</td><td class="l">{{ r.nat }}</td><td class="y8">{{ r.total }}</td>{% for v in r.vals %}<td>{{ v or '' }}</td>{% endfor %}</tr>{% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="g6"><td colspan="2" class="mool">សរុបរួម</td><td class="b">{{ rep.total.total }}</td>{% for v in rep.total.sums %}<td class="b">{{ v }}</td>{% endfor %}</tr>
+      <tr class="o8"><td colspan="2" class="mool">សរុបសញ្ជាតិ</td><td>{{ rep.total.natCount }}</td>{% for v in rep.total.counts %}<td>{{ v }}</td>{% endfor %}</tr>
+    </tfoot>
+  </table>
+</div>
+{% if rep.months | length %}
+<div class="sheet wide">
+  <div class="ttl mool blue" style="font-size:14pt;">ជនបរទេសដែលពាក់ព័ន្ធបទល្មើស (Online Scams)<br>{{ period_text }}</div>
+  <table class="grid">
+    <thead>
+      <tr class="mool y8"><th rowspan="2">ល.រ</th><th rowspan="2">សញ្ជាតិ</th>{% for m in rep.months %}<th>ឃាត់ខ្លួន</th><th colspan="{{ rep.acts | length }}">{{ m.label }}</th><th>ទីតាំង</th>{% endfor %}</tr>
+      <tr class="y8">{% for m in rep.months %}<th class="mool">សរុប</th>{% for a in rep.acts %}<th style="white-space:normal;max-width:60pt;font-size:9pt;">{{ a }}</th>{% endfor %}<th class="b">{{ m.places }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+    {% for n in rep.nats %}
+      <tr><td>{{ loop.index }}</td><td class="l">{{ n }}</td>
+      {% for m in rep.months %}{% set r = m.byNat[n] %}
+        <td class="y8">{{ r.total if r and r.total else '' }}</td>{% for a in rep.acts %}<td>{{ r.vals[loop.index0] if r and r.vals[loop.index0] else '' }}</td>{% endfor %}<td></td>
+      {% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr class="g6"><td colspan="2" class="mool">សរុបរួម</td>{% for m in rep.months %}<td class="b">{{ m.table.total }}</td>{% for v in m.table.sums %}<td class="b">{{ v }}</td>{% endfor %}<td></td>{% endfor %}</tr>
+      <tr class="o8"><td colspan="2" class="mool">សរុបសញ្ជាតិ</td>{% for m in rep.months %}<td>{{ m.table.natCount }}</td>{% for v in m.table.counts %}<td>{{ v }}</td>{% endfor %}<td></td>{% endfor %}</tr>
+    </tfoot>
+  </table>
+</div>
+{% endif %}
+{% endif %}
+
+<script>
+// Fit each sheet to its paper width when printing (like Excel's "fit to page width").
+(function () {
+  var PX_PER_MM = 96 / 25.4;
+  function fit() {
+    document.querySelectorAll('.sheet').forEach(function (s) {
+      s.style.zoom = '';
+      var landscape = s.classList.contains('wide') || {{ 'true' if kind == 'daily' else 'false' }};
+      var avail = ((landscape ? 297 : 210) - 16) * PX_PER_MM;
+      var w = s.scrollWidth;
+      if (w > avail) s.style.zoom = (avail / w).toFixed(3);
+    });
+  }
+  function unfit() { document.querySelectorAll('.sheet').forEach(function (s) { s.style.zoom = ''; }); }
+  window.addEventListener('beforeprint', fit);
+  window.addEventListener('afterprint', unfit);
+  if (window.matchMedia) window.matchMedia('print').addListener(function (m) { m.matches ? fit() : unfit(); });
+})();
+</script>
+</body>
+</html>

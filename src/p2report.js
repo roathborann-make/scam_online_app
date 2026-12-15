@@ -89,6 +89,7 @@ export function dailyReport(records, actOptions) {
   rows.sort((a, b) => no.get(a.r.province) - no.get(b.r.province) || sortKey(a.r) - sortKey(b.r));
   let last = null;
   for (const x of rows) { x.no = x.r.province !== last ? no.get(x.r.province) : ''; last = x.r.province; }
+  for (let i = 0; i < rows.length; i++) if (rows[i].no !== '') { let k = i + 1; while (k < rows.length && rows[k].no === '') k++; rows[i].span = k - i; }
   const nats = orderBy(natTot);
   const acts = actionsList(actOptions, seenAct);
   const cross = Object.fromEntries(acts.map((a) => [a, { t: 0, f: 0, nat: Object.fromEntries(nats.map((n) => [n, [0, 0]])) }]));
@@ -164,6 +165,6 @@ export function annexReport(records, actOptions) {
     const counts = acts.map((_, i) => rows.filter((r) => r.vals[i] > 0).length);
     return { rows, sums, counts, total: sums.reduce((a, b) => a + b, 0), natCount: rows.filter((r) => r.total > 0).length };
   };
-  const monthList = [...months.values()].sort((a, b) => a.key.localeCompare(b.key)).map((m) => ({ ...m, table: table(m.nat) }));
+  const monthList = [...months.values()].sort((a, b) => a.key.localeCompare(b.key)).map((m) => { const t = table(m.nat); return { ...m, table: t, byNat: Object.fromEntries(t.rows.map((r) => [r.nat, r])) }; });
   return { acts, nats, total: table(tot), months: monthList, places: monthList.reduce((s, m) => s + m.places, 0) };
 }

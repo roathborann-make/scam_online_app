@@ -43,7 +43,7 @@
     <span class="small text-muted align-self-center">{{ n_records }} កំណត់ត្រា</span>
     <div class="ms-auto d-flex gap-2">
         <a class="btn btn-sm btn-outline-success" href="{{ request.path }}?date_from={{ date_from }}&date_to={{ date_to }}&year={{ year }}&province={{ province | urlencode }}&xlsx=1">⬇ Excel</a>
-        <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.print()">🖨 PDF</button>
+        <a class="btn btn-sm btn-outline-danger" target="_blank" href="{{ request.path }}?date_from={{ date_from }}&date_to={{ date_to }}&year={{ year }}&province={{ province | urlencode }}&print=1">🖨 PDF</a>
     </div>
 </form>
 

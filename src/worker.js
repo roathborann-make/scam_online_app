@@ -1034,6 +1034,7 @@ H.p2_report = async (ctx, a) => {
   else if (kind === 'monthly') rep = R.monthlyReport(records, year, await p2History(ctx), acts, S.PROVINCE_ORDER);
   else rep = R.annexReport(records, acts);
   if (ctx.arg('xlsx')) return xlsxResponse(buildXlsx(p2Sheets(kind, rep, vars)), `scam_online_bangkrab_${kind}_${stamp()}.xlsx`);
+  if (ctx.arg('print')) return render(ctx, 'p2_print.html', { ...vars, rep }, 'p2_report', a);
   return render(ctx, 'p2_report.html', { ...vars, rep }, 'p2_report', a);
 };
 
