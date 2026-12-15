@@ -91,7 +91,7 @@
             {% for f in fields %}
             <col data-field="{{ f }}">
             {% endfor %}
-            <col style="width:96px;" class="no-print">
+            <col style="width:130px;" class="no-print">
             <col style="width:80px;">
         </colgroup>
         <thead>
@@ -161,9 +161,9 @@
                 <td class="no-print text-center">
                     {% set docs = (r.file_photo or '').split(',') | map('trim') | select | list %}
                     {% if docs | length %}
-                    <button type="button" class="btn btn-sm btn-outline-secondary doc-open" data-files="{{ docs | join(',') }}" data-title="{{ loop.index }}. {{ r.province or '' }} · {{ r.record_date or '' }}" title="មើលឯកសារ">
-                        {% for d in docs %}{% set ext = d.split('.') | last | lower %}{{ '📕' if ext == 'pdf' else ('📘' if ext in ('doc', 'docx') else '🖼') }}{% endfor %}
-                    </button>
+                    <div class="doc-open doc-thumbs" data-files="{{ docs | join(',') }}" data-title="{{ loop.index }}. {{ r.province or '' }} · {{ r.record_date or '' }}">
+                        {% for d in docs %}{% set ext = d.split('.') | last | lower %}<button type="button" class="doc-th" data-i="{{ loop.index0 }}" data-file="{{ d }}" data-kind="{{ 'pdf' if ext == 'pdf' else ('word' if ext in ('doc', 'docx') else 'img') }}" title="{{ d }}"></button>{% endfor %}
+                    </div>
                     {% else %}<span class="cell-none">-</span>{% endif %}
                 </td>
                 <td class="no-print text-nowrap action-col">
@@ -181,6 +181,13 @@
 </div>
 
 
+<style>
+.doc-thumbs { display:flex; flex-wrap:wrap; gap:4px; justify-content:center; }
+.doc-th { width:44px; height:56px; padding:0; border:1px solid #C9D2DC; border-radius:5px; background:#fff center/cover no-repeat; cursor:zoom-in; position:relative; overflow:hidden; }
+.doc-th:hover { outline:2px solid #F2B01E; }
+.doc-th canvas { width:100%; height:100%; object-fit:cover; display:block; }
+.doc-th .tag { position:absolute; left:0; right:0; bottom:0; font-size:9px; font-weight:700; color:#fff; line-height:13px; text-align:center; }
+</style>
 <div id="docView" class="no-print" style="display:none;position:fixed;top:0;right:0;bottom:0;width:min(50vw,820px);z-index:1060;background:#fff;box-shadow:-6px 0 24px rgba(0,0,0,.25);flex-direction:column;">
   <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0B2E4F;color:#fff;">
     <b id="docViewTitle" class="flex-grow-1 text-truncate"></b>
@@ -216,11 +223,49 @@
   }
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('.doc-open'); if (!btn) return;
+    var th = e.target.closest('.doc-th');
     files = btn.getAttribute('data-files').split(',').filter(Boolean);
     document.getElementById('docViewTitle').textContent = '📎 ' + btn.getAttribute('data-title');
     if (activeRow) activeRow.style.outline = '';
     activeRow = btn.closest('tr'); activeRow.style.outline = '3px solid #F2B01E';
-    view.style.display = 'flex'; show(0);
+    view.style.display = 'flex'; show(th ? +th.getAttribute('data-i') : 0);
+  });
+
+  // Thumbnails in the 📎 column: photos as they are, the first page of each PDF (pdf.js, drawn when the row
+  // comes into view), and a Word page icon (a .docx cannot be drawn in the browser).
+  var WORD = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 56"><rect width="44" height="56" fill="#fff"/><path d="M8 4h20l8 8v40H8z" fill="#E8F0FE" stroke="#2B579A" stroke-width="2"/><path d="M28 4v8h8" fill="none" stroke="#2B579A" stroke-width="2"/><rect x="4" y="20" width="22" height="18" rx="2" fill="#2B579A"/><text x="15" y="34" font-family="Arial" font-weight="700" font-size="13" fill="#fff" text-anchor="middle">W</text><path d="M29 24h4M29 29h4M29 34h4M12 43h20M12 47h16" stroke="#2B579A" stroke-width="1.5"/></svg>');
+  var PDFICON = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 56"><rect width="44" height="56" fill="#fff"/><path d="M8 4h20l8 8v40H8z" fill="#FDECEA" stroke="#B3261E" stroke-width="2"/><path d="M28 4v8h8" fill="none" stroke="#B3261E" stroke-width="2"/><text x="22" y="38" font-family="Arial" font-weight="700" font-size="11" fill="#B3261E" text-anchor="middle">PDF</text></svg>');
+  var pdfLib = null, queue = Promise.resolve();
+  function loadPdfJs() {
+    if (pdfLib) return pdfLib;
+    pdfLib = new Promise(function (ok, bad) {
+      var sc = document.createElement('script');
+      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      sc.onload = function () { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); };
+      sc.onerror = bad; document.head.appendChild(sc);
+    });
+    return pdfLib;
+  }
+  function drawPdf(el) {
+    queue = queue.then(function () {
+      return loadPdfJs().then(function (lib) { return lib.getDocument(PREFIX + encodeURIComponent(el.getAttribute('data-file'))).promise; })
+        .then(function (doc) { return doc.getPage(1); })
+        .then(function (page) {
+          var vp = page.getViewport({ scale: 1 }), scale = 120 / vp.width, v2 = page.getViewport({ scale: scale });
+          var c = document.createElement('canvas'); c.width = v2.width; c.height = v2.height;
+          return page.render({ canvasContext: c.getContext('2d'), viewport: v2 }).promise.then(function () { el.style.backgroundImage = 'url(' + c.toDataURL('image/jpeg', 0.7) + ')'; el.style.backgroundPosition = 'top center'; });
+        }).catch(function () { /* keep the PDF icon */ });
+    });
+  }
+  function tag(el, text, color) { var t = document.createElement('span'); t.className = 'tag'; t.textContent = text; t.style.background = color; el.appendChild(t); }
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) { if (en.isIntersecting) { io.unobserve(en.target); drawPdf(en.target); } });
+  }, { rootMargin: '200px' }) : null;
+  document.querySelectorAll('.doc-th').forEach(function (el) {
+    var k = el.getAttribute('data-kind');
+    if (k === 'img') el.style.backgroundImage = 'url(' + PREFIX + encodeURIComponent(el.getAttribute('data-file')) + ')';
+    else if (k === 'word') { el.style.backgroundImage = 'url("' + WORD + '")'; el.style.backgroundSize = 'contain'; tag(el, 'WORD', '#2B579A'); }
+    else { el.style.backgroundImage = 'url("' + PDFICON + '")'; tag(el, 'PDF', '#B3261E'); if (io) io.observe(el); else drawPdf(el); }
   });
   window.closeDocView = function () { view.style.display = 'none'; document.getElementById('docViewBody').innerHTML = ''; if (activeRow) activeRow.style.outline = ''; };
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && view.style.display === 'flex') closeDocView(); });
