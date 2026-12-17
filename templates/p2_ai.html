@@ -1,0 +1,308 @@
+{% extends "base.html" %}
+{% block title %}AI នាំចូលពី Folder — {{ labels.part2_name }} - Scam Online{% endblock %}
+{% block content %}
+<style>
+.ai-steps{list-style:none;margin:0 0 14px;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.ai-steps li{flex:1;min-width:150px;display:flex;align-items:center;gap:10px;background:#fff;color:#5B6878;border:1px solid #E1E6ED;border-radius:10px;padding:9px 14px;font-weight:600;font-size:.92rem}
+.ai-steps li b{width:24px;height:24px;border-radius:50%;background:#E1E6ED;display:inline-flex;align-items:center;justify-content:center;font-size:.75rem}
+.ai-steps li.on{background:#0A3D5C;color:#fff;border-color:#0A3D5C}.ai-steps li.on b{background:#fff;color:#0A3D5C}
+.ai-steps li.done{background:#D7EEF6;color:#0A3D5C}.ai-steps li.done b{background:#0A3D5C;color:#fff}
+.ai-card{background:#fff;border:1px solid #E1E6ED;border-radius:12px}
+.ft{display:inline-block;min-width:44px;text-align:center;font-size:.7rem;font-weight:700;color:#fff;border-radius:4px;padding:2px 6px}
+.ft.pdf{background:#A62639}.ft.img{background:#0F8B8D}.ft.docx{background:#1E7FA8}
+.stt{border-radius:12px;padding:2px 10px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.stt.ok{background:#E6F4EC;color:#1E6B3E}.stt.run{background:#E5F1F8;color:#1E7FA8}.stt.wait{background:#EEF0F3;color:#5B6878}
+.stt.warn{background:#FFF5DB;color:#7A5600}.stt.err{background:#FBE7EA;color:#A62639}.stt.saved{background:#0A3D5C;color:#fff}
+#files td{vertical-align:middle;font-size:.88rem}
+.rv{display:grid;grid-template-columns:minmax(0,38fr) minmax(0,62fr);gap:14px}
+@media (max-width:992px){.rv{grid-template-columns:1fr}}
+.prev{background:#E9EDF2;border-radius:0 0 12px 12px;height:75vh;display:flex;align-items:center;justify-content:center;overflow:auto}
+.prev iframe,.prev embed{width:100%;height:100%;border:0}.prev img{max-width:100%}
+.prev pre{white-space:pre-wrap;background:#fff;margin:12px;padding:16px;font-family:inherit;font-size:.85rem;width:100%;align-self:stretch}
+.place{border:1px solid #E1E6ED;border-radius:12px;padding:12px 14px;background:#fff}
+.place.off{opacity:.55}
+.place label.f{display:flex;flex-direction:column;gap:3px;font-size:.78rem;color:#5B6878;flex:1;min-width:120px}
+.place input.form-control.unsure,.ai-top input.unsure{border-color:#E3B341;background:#FFF8E1}
+.unsure-tip{font-size:.72rem;color:#7A5600}
+.ppl td{padding:3px 4px}.ppl input,.ppl select{font-size:.85rem}
+</style>
+
+<div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-2">
+  <div><h5 class="mb-0 fw-bold" style="color:#0A3D5C;">🤖 AI នាំចូលពី Folder — {{ labels.part2_name }}</h5>
+  <div class="small text-muted">ជ្រើស Folder ដែលរក្សាទុករបាយការណ៍ពីរាជធានី-ខេត្ត (PDF · រូបថត · Word) — AI អាន និងស្រង់ទិន្នន័យ ហើយបងពិនិត្យមុនរក្សាទុក</div></div>
+  <div class="d-flex gap-2 align-items-center">
+    <span class="badge" style="background:#E6F4EC;color:#1E6B3E;font-weight:600;">Google Gemini · ឥតគិតថ្លៃ</span>
+    <a href="{{ url_for('report_data', part_code='part2', section_key='default') }}" class="btn btn-sm btn-outline-secondary">⬅ តារាងលម្អិត</a>
+  </div>
+</div>
+
+{% if not ai_ready %}
+<div class="alert alert-warning small">មិនទាន់មាន <b>GEMINI_API_KEY</b>។ យក key ឥតគិតថ្លៃនៅ <b>aistudio.google.com</b> › Get API key រួចដាក់ក្នុង Cloudflare › Worker <b>scam-online</b> › Settings › Variables and Secrets › Add › Secret › ឈ្មោះ <code>GEMINI_API_KEY</code>។</div>
+{% endif %}
+
+<ol class="ai-steps" id="steps"><li data-s="1"><b>1</b>ជ្រើស Folder</li><li data-s="2"><b>2</b>AI ស្រង់ទិន្នន័យ</li><li data-s="3"><b>3</b>ពិនិត្យ និងកែ</li><li data-s="4"><b>4</b>រក្សាទុក</li></ol>
+
+<div id="vList">
+  <div class="ai-card p-3 mb-3 d-flex align-items-center gap-3 flex-wrap">
+    <span style="width:46px;height:46px;border-radius:10px;background:#E5F1F8;color:#1E7FA8;display:flex;align-items:center;justify-content:center;font-size:1.4rem;">📁</span>
+    <div class="flex-grow-1" style="min-width:200px;"><div class="small text-muted">Folder កំពុងប្រើ</div><div class="fw-bold" id="folderName">មិនទាន់ជ្រើស</div><div class="small text-muted" id="folderCount"></div></div>
+    <label class="small d-flex align-items-center gap-2 m-0"><input type="checkbox" id="skipSeen" checked style="width:18px;height:18px;">រំលងឯកសារដែលបាននាំចូលរួច</label>
+    <button type="button" class="btn btn-outline-primary" id="pick" {{ 'disabled' if not ai_ready }}>📁 ជ្រើស Folder</button>
+    <button type="button" class="btn btn-primary" id="rescan" disabled>↻ ស្កេនឯកសារថ្មី</button>
+    <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
+  </div>
+  <div class="ai-card mb-3" style="overflow:hidden;">
+    <div class="d-flex align-items-center gap-3 px-3 py-2 border-bottom"><b class="flex-grow-1">ឯកសារក្នុង Folder</b>
+      <div style="width:240px;height:8px;background:#E1E6ED;border-radius:4px;overflow:hidden;"><div id="bar" style="width:0;height:100%;background:#0F8B8D;"></div></div><span class="small text-muted" id="barTxt">0 / 0</span></div>
+    <div class="table-responsive"><table class="table table-sm mb-0" id="files"><thead><tr><th style="width:70px;">ប្រភេទ</th><th>ឈ្មោះឯកសារ</th><th style="width:140px;">រាជធានី-ខេត្ត</th><th style="width:200px;">ស្ថានភាព</th><th style="width:90px;" class="text-center">កំណត់ត្រា</th><th style="width:200px;">ចំណាំ</th></tr></thead><tbody><tr><td colspan="6" class="text-center text-muted py-4">ចុច «ជ្រើស Folder» ដើម្បីចាប់ផ្តើម</td></tr></tbody></table></div>
+  </div>
+  <div class="ai-card p-3 d-flex align-items-center gap-3 flex-wrap">
+    <span class="flex-grow-1 small" id="sumTxt">—</span>
+    <button type="button" class="btn fw-bold" style="background:#D4A017;color:#071E36;" id="goReview" disabled>ពិនិត្យលទ្ធផល →</button>
+  </div>
+</div>
+
+<div id="vReview" hidden>
+  <a href="#" id="backList" class="small d-inline-block mb-2">← ត្រឡប់ទៅបញ្ជីឯកសារ</a>
+  <div class="rv">
+    <section class="ai-card" style="overflow:hidden;">
+      <div class="d-flex align-items-center gap-2 px-3 py-2 border-bottom"><span id="pvType"></span><b class="flex-grow-1 text-truncate" id="pvName"></b></div>
+      <div class="prev" id="pv"></div>
+    </section>
+    <section class="d-flex flex-column gap-2">
+      <div class="ai-card p-3 d-flex gap-2 align-items-end flex-wrap ai-top">
+        <label class="small text-muted d-flex flex-column" style="flex:1;min-width:140px;">កាលបរិច្ឆេទ (dd-mm-yyyy)<input class="form-control form-control-sm" id="rDate"></label>
+        <label class="small text-muted d-flex flex-column" style="flex:1;min-width:160px;">រាជធានី-ខេត្ត<select class="form-select form-select-sm" id="rProv"><option value=""></option>{% for p in provinces %}<option>{{ p }}</option>{% endfor %}</select></label>
+        <div class="small text-muted" style="flex:1.4;min-width:200px;" id="rInfo"></div>
+      </div>
+      <div class="d-flex flex-column gap-2" id="places"></div>
+      <div class="ai-card p-3 d-flex gap-2 align-items-center flex-wrap">
+        <span class="flex-grow-1 small text-muted" id="rFoot"></span>
+        <button type="button" class="btn btn-outline-secondary" id="skipFile">រំលងឯកសារនេះ</button>
+        <button type="button" class="btn btn-primary" id="saveNext">រក្សាទុក ហើយទៅឯកសារបន្ទាប់ →</button>
+        <button type="button" class="btn fw-bold" style="background:#D4A017;color:#071E36;" id="saveAll">រក្សាទុកទាំងអស់</button>
+      </div>
+    </section>
+  </div>
+</div>
+
+<datalist id="natList">{% for n in nat_options %}<option value="{{ n }}">{% endfor %}<option value="ខ្មែរ"></datalist>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+(function () {
+  const ACTS = {{ act_options | tojson }};
+  const URL_EXTRACT = "{{ url_for('p2_ai_extract') }}", URL_CHECK = "{{ url_for('p2_ai_check') }}", URL_SAVE = "{{ url_for('p2_ai_save') }}";
+  const EXT = { pdf: 'pdf', jpg: 'img', jpeg: 'img', png: 'img', webp: 'img', docx: 'docx' };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let items = [], dirHandle = null, cur = -1, running = false;
+
+  function step(n) { document.querySelectorAll('#steps li').forEach((li) => { const s = +li.dataset.s; li.className = s === n ? 'on' : s < n ? 'done' : ''; li.querySelector('b').textContent = s < n ? '✓' : s; }); }
+  step(1);
+
+  // ---------- reading the folder
+  async function walk(handle, path, out, depth) {
+    for await (const e of handle.values()) {
+      if (e.kind === 'file') { const ext = e.name.split('.').pop().toLowerCase(); if (EXT[ext]) out.push(await e.getFile()); }
+      else if (depth < 2) await walk(e, path + e.name + '/', out, depth + 1);
+    }
+  }
+  async function pickFolder() {
+    if (window.showDirectoryPicker) {
+      try { dirHandle = await window.showDirectoryPicker({ mode: 'read' }); } catch (e) { return; }
+      await scan();
+    } else $('dirInput').click();
+  }
+  $('dirInput').onchange = (e) => { const files = [...e.target.files].filter((f) => EXT[f.name.split('.').pop().toLowerCase()]); load(files, (e.target.files[0]?.webkitRelativePath || '').split('/')[0]); };
+  async function scan() { const out = []; await walk(dirHandle, '', out, 0); load(out, dirHandle.name); }
+  $('pick').onclick = pickFolder;
+  $('rescan').onclick = () => (dirHandle ? scan() : $('dirInput').click());
+
+  async function sha(file) { const b = await crypto.subtle.digest('SHA-256', await file.arrayBuffer()); return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
+  async function load(files, folder) {
+    $('folderName').textContent = folder || 'Folder';
+    $('rescan').disabled = false;
+    const known = new Map(items.map((it) => [it.file.name + it.file.size, it]));
+    items = files.sort((a, b) => a.name.localeCompare(b.name)).map((f) => known.get(f.name + f.size) || { file: f, kind: EXT[f.name.split('.').pop().toLowerCase()], st: 'wait', note: '', res: null, places: [] });
+    const c = { pdf: 0, img: 0, docx: 0 }; items.forEach((it) => c[it.kind]++);
+    $('folderCount').textContent = `ឯកសារ ${items.length} · PDF ${c.pdf} · រូបថត ${c.img} · Word ${c.docx}`;
+    for (const it of items) if (!it.hash) it.hash = await sha(it.file);
+    try {
+      const r = await fetch(URL_CHECK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ hashes: items.map((i) => i.hash) }) }).then((x) => x.json());
+      for (const it of items) { const s = r.seen[it.hash]; if (s && it.st === 'wait') { it.st = 'seen'; it.note = `${s.record_date || ''} · ${s.n} កំណត់ត្រា`; it.prov = s.province; } }
+    } catch (e) { /* ignore */ }
+    draw();
+    run();
+  }
+
+  // ---------- AI
+  const b64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
+  async function shrink(file) { // big photos -> 2000 px JPEG
+    if (file.size < 3.5e6) return file;
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * k), height: Math.round(img.height * k) });
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return new Promise((res) => c.toBlob(res, 'image/jpeg', 0.85));
+  }
+  async function partOf(it) {
+    if (it.kind === 'docx') {
+      if (!window.mammoth) throw new Error('មិនអាចអាន Word បាន (mammoth)');
+      const r = await window.mammoth.extractRawText({ arrayBuffer: await it.file.arrayBuffer() });
+      it.text = r.value;
+      return JSON.stringify({ text: 'ខ្លឹមសាររបាយការណ៍ (Word)៖\n' + r.value.slice(0, 60000) });
+    }
+    if (it.kind === 'pdf' && it.file.size > 18e6) throw new Error('PDF ធំពេក (លើស 18 MB)');
+    const f = it.kind === 'img' ? await shrink(it.file) : it.file;
+    return `{"inline_data":{"mime_type":"${it.kind === 'pdf' ? 'application/pdf' : (f.type || 'image/jpeg')}","data":"${await b64(f)}"}}`;
+  }
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function extract(it) {
+    const body = await partOf(it);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const res = await fetch(URL_EXTRACT, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 429 || res.status === 503) { it.note = 'AI រវល់ — រង់ចាំ ៣០ វិនាទី…'; draw(); await sleep(30000); continue; }
+      if (!res.ok) throw new Error(j.error === 'no_key' ? 'មិនទាន់មាន GEMINI_API_KEY' : (j.error?.message || j.error || 'AI error ' + res.status));
+      const txt = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').replace(/^```(json)?|```$/g, '').trim();
+      return JSON.parse(txt);
+    }
+    throw new Error('AI រវល់ពេក — សូមសាកម្តងទៀតពេលក្រោយ');
+  }
+  async function run() {
+    if (running) return;
+    running = true; step(2);
+    for (const it of items) {
+      if (it.st !== 'wait' && !(it.st === 'seen' && !$('skipSeen').checked)) continue;
+      it.st = 'run'; it.note = ''; draw();
+      try {
+        const r = await extract(it);
+        it.res = r;
+        if (r.is_report === false || !(r.places || []).length) { it.st = 'err'; it.note = r.is_report === false ? 'មិនមែនរបាយការណ៍បង្ក្រាប' : 'រកមិនឃើញទីតាំង'; draw(); continue; }
+        it.prov = r.province; it.date = r.record_date;
+        it.places = r.places.map((p) => ({ ...p, keep: true, people: (p.people || []).filter((x) => x.nat || x.total), location_actions: p.location_actions || [], uncertain: p.uncertain || [] }));
+        const chk = await fetch(URL_CHECK, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ places: it.places.map((p) => ({ date: it.date, province: it.prov, location: p.location })) }) }).then((x) => x.json()).catch(() => ({ dup: [] }));
+        it.places.forEach((p, i) => { p.dup = !!chk.dup[i]; if (p.dup) p.keep = false; });
+        const unsure = it.places.reduce((n, p) => n + p.uncertain.length, 0) + it.places.filter((p) => p.dup).length;
+        it.st = unsure ? 'warn' : 'ok'; it.note = unsure ? `${unsure} ចំណុចត្រូវពិនិត្យ` : '';
+      } catch (e) { it.st = 'err'; it.note = e.message; }
+      draw();
+    }
+    running = false;
+    draw();
+  }
+
+  // ---------- list view
+  const ST = { wait: ['wait', 'រង់ចាំ'], run: ['run', 'កំពុងអាន…'], ok: ['ok', '✓ រួច'], warn: ['warn', '⚠ ត្រូវពិនិត្យ'], err: ['err', '✕ មិនបាន'], seen: ['wait', 'បាននាំចូលរួច (រំលង)'], saved: ['saved', '✓ បានរក្សាទុក'], skipped: ['wait', 'បានរំលង'] };
+  function draw() {
+    const tb = $('files').tBodies[0];
+    tb.innerHTML = items.map((it, i) => `<tr><td><span class="ft ${it.kind}">${it.kind === 'img' ? 'រូបថត' : it.kind.toUpperCase()}</span></td>
+      <td class="fw-semibold">${(it.st === 'ok' || it.st === 'warn') ? `<a href="#" data-open="${i}">${esc(it.file.name)}</a>` : esc(it.file.name)}</td><td>${esc(it.prov || '—')}</td>
+      <td><span class="stt ${ST[it.st][0]}">${ST[it.st][1]}</span></td><td class="text-center fw-bold">${it.places.length || (it.st === 'seen' ? '—' : it.st === 'err' ? 0 : '—')}</td><td class="small text-muted">${esc(it.note)}</td></tr>`).join('') || '<tr><td colspan="6" class="text-center text-muted py-4">Folder នេះគ្មាន PDF · រូបថត · Word ទេ</td></tr>';
+    tb.querySelectorAll('[data-open]').forEach((a) => (a.onclick = (e) => { e.preventDefault(); openReview(+a.dataset.open); }));
+    const done = items.filter((it) => !['wait', 'run'].includes(it.st)).length;
+    $('bar').style.width = (items.length ? (done / items.length) * 100 : 0) + '%';
+    $('barTxt').textContent = `${done} / ${items.length}`;
+    const ready = items.filter((it) => it.st === 'ok' || it.st === 'warn');
+    const recs = ready.reduce((n, it) => n + it.places.length, 0), warn = items.filter((it) => it.st === 'warn').length, saved = items.filter((it) => it.st === 'saved').reduce((n, it) => n + it.places.filter((p) => p.keep).length, 0);
+    $('sumTxt').innerHTML = `AI បានស្រង់ <b>${recs}</b> កំណត់ត្រា ពី <b>${ready.length}</b> ឯកសារ${warn ? ` · <span style="color:#7A5600">⚠ ${warn} ឯកសារត្រូវពិនិត្យ</span>` : ''}${saved ? ` · បានរក្សាទុក <b>${saved}</b>` : ''}${running ? ' · កំពុងអាន…' : ''}`;
+    $('goReview').disabled = !ready.length;
+  }
+  $('goReview').onclick = () => { const i = items.findIndex((it) => it.st === 'ok' || it.st === 'warn'); if (i >= 0) openReview(i); };
+  $('backList').onclick = (e) => { e.preventDefault(); collect(); showList(); };
+  function showList() { $('vReview').hidden = true; $('vList').hidden = false; step(items.some((it) => it.st === 'saved') ? 4 : 2); draw(); }
+
+  // ---------- review view
+  let pvUrl = null;
+  function openReview(i) {
+    cur = i; const it = items[i];
+    $('vList').hidden = true; $('vReview').hidden = false; step(3);
+    $('pvType').innerHTML = `<span class="ft ${it.kind}">${it.kind === 'img' ? 'រូបថត' : it.kind.toUpperCase()}</span>`;
+    $('pvName').textContent = it.file.name;
+    if (pvUrl) URL.revokeObjectURL(pvUrl);
+    pvUrl = URL.createObjectURL(it.file);
+    $('pv').innerHTML = it.kind === 'pdf' ? `<iframe src="${pvUrl}" title="${esc(it.file.name)}"></iframe>` : it.kind === 'img' ? `<img src="${pvUrl}" alt="${esc(it.file.name)}">` : `<pre>${esc(it.text || '')}</pre>`;
+    $('rDate').value = it.date || ''; $('rDate').classList.toggle('unsure', it.places.some((p) => p.uncertain.includes('record_date')) || !/^\d{1,2}-\d{1,2}-\d{4}$/.test(it.date || ''));
+    $('rProv').value = it.prov || ''; $('rProv').classList.toggle('unsure', !it.prov);
+    drawPlaces();
+    window.scrollTo(0, 0);
+  }
+  const unsureCls = (p, k) => (p.uncertain.includes(k) ? ' unsure' : '');
+  const tip = (p, k) => (p.uncertain.includes(k) ? '<span class="unsure-tip">⚠ AI មិនច្បាស់ — សូមផ្ទៀងផ្ទាត់</span>' : '');
+  function drawPlaces() {
+    const it = items[cur];
+    const tot = it.places.reduce((n, p) => n + p.people.reduce((s, x) => s + (+x.total || 0), 0), 0), fem = it.places.reduce((n, p) => n + p.people.reduce((s, x) => s + (+x.female || 0), 0), 0);
+    $('rInfo').innerHTML = `AI រកឃើញ <b>${it.places.length}</b> កន្លែង · មនុស្សសរុប <b>${tot}</b> (ស <b>${fem}</b>)`;
+    $('places').innerHTML = it.places.map((p, i) => `<article class="place${p.keep ? '' : ' off'}" data-i="${i}">
+      <div class="d-flex align-items-center gap-2 mb-2"><span class="badge rounded-pill" style="background:#0A3D5C;">${i + 1}</span><b class="flex-grow-1">កន្លែងទី ${i + 1}</b>
+        ${p.dup ? '<span class="stt warn">⚠ អាចស្ទួន — មានក្នុងកម្មវិធីរួច</span>' : ''}
+        <label class="small d-flex align-items-center gap-1 m-0"><input type="checkbox" data-k="keep" ${p.keep ? 'checked' : ''} style="width:18px;height:18px;">រក្សាទុក</label></div>
+      <div class="d-flex gap-2 flex-wrap mb-2">
+        <label class="f" style="flex:2;">ទីតាំងសង្ស័យ<input class="form-control form-control-sm${unsureCls(p, 'location')}" data-k="location" value="${esc(p.location)}">${tip(p, 'location')}</label>
+        <label class="f">ស្រុក/ខណ្ឌ<input class="form-control form-control-sm${unsureCls(p, 'district')}" data-k="district" value="${esc(p.district)}">${tip(p, 'district')}</label>
+        <label class="f">ឃុំ/សង្កាត់<input class="form-control form-control-sm${unsureCls(p, 'commune')}" data-k="commune" value="${esc(p.commune)}">${tip(p, 'commune')}</label>
+        <label class="f">ភូមិ<input class="form-control form-control-sm${unsureCls(p, 'village')}" data-k="village" value="${esc(p.village)}">${tip(p, 'village')}</label></div>
+      <div class="small text-muted mb-1">ចំណាត់ការ (សញ្ជាតិ · រួម · ស · ចំណាត់ការ)${p.uncertain.includes('people') ? ' <span class="unsure-tip">⚠ AI មិនច្បាស់ — សូមផ្ទៀងផ្ទាត់</span>' : ''}</div>
+      <table class="ppl mb-1"><tbody>${p.people.map((x, j) => `<tr data-j="${j}"><td><input class="form-control form-control-sm" list="natList" data-p="nat" value="${esc(x.nat)}" style="width:130px;"></td>
+        <td><input class="form-control form-control-sm" data-p="total" value="${+x.total || 0}" inputmode="numeric" style="width:70px;"></td><td><input class="form-control form-control-sm" data-p="female" value="${+x.female || 0}" inputmode="numeric" style="width:60px;"></td>
+        <td><select class="form-select form-select-sm" data-p="action"><option value=""></option>${ACTS.map((a) => `<option ${a === x.action ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></td>
+        <td><button type="button" class="btn btn-sm btn-link text-danger p-0" data-del="${j}" aria-label="លុបជួរ">✕</button></td></tr>`).join('')}</tbody></table>
+      <button type="button" class="btn btn-sm btn-link p-0 mb-2" data-add="1">＋ បន្ថែមសញ្ជាតិ</button>
+      <div class="d-flex gap-2 flex-wrap"><label class="f" style="flex:1.2;">ចំណាត់ការលើទីតាំង (គ្មានមនុស្ស)<select class="form-select form-select-sm" data-k="locact"><option value=""></option>${ACTS.map((a) => `<option ${(p.location_actions || [])[0] === a ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
+        <label class="f" style="flex:2;">វត្ថុតាង<input class="form-control form-control-sm" data-k="evidence" value="${esc(p.evidence)}"></label>
+        <label class="f" style="flex:2;">ផ្សេងៗ<input class="form-control form-control-sm" data-k="note" value="${esc(p.note)}"></label></div></article>`).join('');
+    $('places').querySelectorAll('[data-add]').forEach((b) => (b.onclick = () => { collect(); it.places[+b.closest('.place').dataset.i].people.push({ nat: '', total: 0, female: 0, action: '' }); drawPlaces(); }));
+    $('places').querySelectorAll('[data-del]').forEach((b) => (b.onclick = () => { collect(); it.places[+b.closest('.place').dataset.i].people.splice(+b.dataset.del, 1); drawPlaces(); }));
+    $('places').querySelectorAll('[data-k="keep"]').forEach((c) => (c.onchange = () => { collect(); drawPlaces(); }));
+    const nxt = items.filter((x) => x.st === 'ok' || x.st === 'warn').length;
+    $('rFoot').textContent = `រក្សាទុក ${it.places.filter((p) => p.keep).length} ក្នុង ${it.places.length} កន្លែង · ឯកសាររង់ចាំពិនិត្យ ${nxt}`;
+  }
+  function collect() {
+    const it = items[cur];
+    if (!it || $('vReview').hidden) return;
+    it.date = $('rDate').value.trim(); it.prov = $('rProv').value;
+    $('places').querySelectorAll('.place').forEach((el) => {
+      const p = it.places[+el.dataset.i];
+      const v = (k) => el.querySelector(`[data-k="${k}"]`);
+      p.keep = v('keep').checked; p.location = v('location').value.trim(); p.district = v('district').value.trim(); p.commune = v('commune').value.trim(); p.village = v('village').value.trim();
+      p.evidence = v('evidence').value.trim(); p.note = v('note').value.trim(); p.location_actions = v('locact').value ? [v('locact').value] : [];
+      p.people = [...el.querySelectorAll('.ppl tr')].map((tr) => { const g = (k) => tr.querySelector(`[data-p="${k}"]`).value.trim(); return { nat: g('nat'), total: parseInt(g('total'), 10) || 0, female: parseInt(g('female'), 10) || 0, action: g('action') }; });
+    });
+  }
+  const clean = (s) => String(s || '').replace(/[=,/@]/g, ' ').trim();
+  function recordsOf(it) {
+    return it.places.filter((p) => p.keep).map((p) => {
+      const lines = p.people.filter((x) => x.nat && x.total).map((x) => `${clean(x.nat)}=${x.total}/${Math.min(x.female, x.total)}@${clean(x.action)}`);
+      for (const a of p.location_actions || []) if (a) lines.push(`=0/0@${clean(a)}`);
+      return { record_date: it.date, province: it.prov, occurrence_no: '1', suspicious_location: p.location, district: p.district, commune: p.commune, village: p.village, p2_detail: lines.join(', '), evidence: p.evidence, misc_note: p.note };
+    });
+  }
+  async function saveCur(fromForm = true) {
+    if (fromForm) collect();
+    const it = items[cur];
+    if (!/^\d{1,2}-\d{1,2}-\d{4}$/.test(it.date)) { alert('សូមបញ្ចូលកាលបរិច្ឆេទជាទម្រង់ dd-mm-yyyy'); $('rDate').focus(); return false; }
+    if (!it.prov) { alert('សូមជ្រើសរាជធានី-ខេត្ត'); $('rProv').focus(); return false; }
+    const recs = recordsOf(it);
+    const fd = new FormData();
+    fd.append('records', JSON.stringify(recs)); fd.append('hash', it.hash); fd.append('name', it.file.name);
+    if (recs.length && it.file.size <= 15e6) fd.append('photo', it.file, it.file.name);
+    const r = await fetch(URL_SAVE, { method: 'POST', body: fd }).then((x) => x.json()).catch((e) => ({ error: e.message }));
+    if (!r.ok) { alert('មិនអាចរក្សាទុកបាន: ' + (r.error || '')); return false; }
+    it.st = recs.length ? 'saved' : 'skipped'; it.note = recs.length ? `បានរក្សាទុក ${r.n} កំណត់ត្រា` : '';
+    return true;
+  }
+  function nextOrList() { const i = items.findIndex((it) => it.st === 'ok' || it.st === 'warn'); if (i >= 0) openReview(i); else showList(); }
+  $('saveNext').onclick = async () => { $('saveNext').disabled = true; if (await saveCur()) nextOrList(); $('saveNext').disabled = false; };
+  $('skipFile').onclick = () => { items[cur].st = 'skipped'; items[cur].note = 'បានរំលង'; nextOrList(); };
+  $('saveAll').onclick = async () => {
+    const left = items.filter((it) => it.st === 'ok' || it.st === 'warn');
+    if (!confirm(`រក្សាទុកទិន្នន័យពីឯកសារ ${left.length} ដែលនៅសល់ ដោយមិនពិនិត្យម្តងមួយៗ?`)) return;
+    $('saveAll').disabled = true;
+    collect();
+    for (const it of left) { cur = items.indexOf(it); if (!(/^\d{1,2}-\d{1,2}-\d{4}$/.test(it.date || '') && it.prov)) { it.note = 'ខ្វះកាលបរិច្ឆេទ ឬខេត្ត'; continue; } await saveCur(false); }
+    $('saveAll').disabled = false;
+    showList();
+  };
+})();
+</script>
+{% endblock %}

@@ -5,6 +5,7 @@ import { buildXlsx } from './xlsx.js';
 import { parseWorkbook, IMPORT_PARTS } from './excelImport.js';
 import * as S from './sitrep.js';
 import * as R from './p2report.js';
+import * as AI from './aiimport.js';
 import { colName } from './xlsx.js';
 
 const C = L.CFG;
@@ -27,6 +28,7 @@ async function ensureSchema(db) {
     ['CREATE TABLE IF NOT EXISTS import_tmp (token TEXT PRIMARY KEY, data TEXT NOT NULL, created_at INTEGER NOT NULL)'],
     ['CREATE INDEX IF NOT EXISTS idx_record_part ON record(part, section)'],
     ...S.SITREP_SCHEMA.map((q) => [q]),
+    ...AI.AI_IMPORT_SCHEMA.map((q) => [q]),
     ['CREATE TABLE IF NOT EXISTS upload (name TEXT PRIMARY KEY, type TEXT, data BLOB NOT NULL, size INTEGER NOT NULL, created_at TEXT)'],
     // labels saved before photos could also be PDF/Word: move the old default wording to the new one
     ["UPDATE label SET label_text = 'រូបភាព / ឯកសារ' WHERE field_key = 'ui_photo_label' AND label_text = 'រូបភាព'"],
@@ -1146,7 +1148,8 @@ const METHODS = {
   delete_data: ['POST'], upload_logo: ['POST'], remove_logo: ['POST'], save_option_list: ['POST'], user_add: ['POST'], user_edit: ['POST'],
   user_reset_password: ['POST'], user_delete: ['POST'], import_excel_confirm: ['POST'], import_part4_locations_route: ['POST'],
   sitrep_list: ['GET', 'POST'], p2_history: ['GET', 'POST'], sitrep_extract: ['POST'], sitrep_province_save: ['POST'], sitrep_generate: ['POST'],
-  sitrep_national_save: ['POST'], sitrep_delete: ['POST']
+  sitrep_national_save: ['POST'], sitrep_delete: ['POST'],
+  p2_ai_extract: ['POST'], p2_ai_check: ['POST'], p2_ai_save: ['POST']
 };
 
 export default {
@@ -1183,4 +1186,62 @@ export default {
     if ((res.headers.get('content-type') || '').startsWith('text/html')) res.headers.set('cache-control', 'no-store');
     return res;
   }
+};
+
+// ---------- AI import from a folder (Part 2) ----------
+const normLoc = (s) => String(s || '').toLowerCase().replace(/[\s\u200b.,()\-–]/g, '');
+H.p2_ai = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin', 'Editor');
+  return render(ctx, 'p2_ai.html', {
+    ai_ready: !!ctx.env.GEMINI_API_KEY, provinces: C.PROVINCES,
+    nat_options: await ctx.optionList('ethnicity_options'), act_options: await ctx.optionList('p2_action_options')
+  }, 'p2_ai');
+};
+H.p2_ai_extract = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin', 'Editor');
+  if (ctx.request.method !== 'POST') throw new HttpErr(405, 'POST');
+  const prompt = AI.extractPrompt(C.PROVINCES, await ctx.optionList('ethnicity_options'), await ctx.optionList('p2_action_options'));
+  return AI.geminiExtract(ctx.env, prompt, ctx.request.body);
+};
+// which files were imported before, and which places already exist (same date + province + location)
+H.p2_ai_check = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin', 'Editor');
+  const b = await ctx.request.json();
+  const seen = {};
+  const hashes = (b.hashes || []).filter((h) => /^[0-9a-f]{64}$/.test(h)).slice(0, 500);
+  for (let i = 0; i < hashes.length; i += 90) {
+    const part = hashes.slice(i, i + 90);
+    for (const r of await ctx.db.all(`SELECT hash, name, province, record_date, n, created_at FROM ai_import WHERE hash IN (${part.map(() => '?').join(',')})`, part)) seen[r.hash] = r;
+  }
+  const dup = [];
+  for (const p of (b.places || []).slice(0, 200)) {
+    const rows = p.date && p.province ? await ctx.db.all("SELECT suspicious_location FROM record WHERE part = 'part2' AND record_date = ? AND province = ?", [p.date, p.province]) : [];
+    const k = normLoc(p.location);
+    dup.push(!!k && rows.some((r) => normLoc(r.suspicious_location) === k));
+  }
+  return Response.json({ seen, dup });
+};
+H.p2_ai_save = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin', 'Editor');
+  const form = await ctx.form();
+  let records;
+  try { records = JSON.parse(String(form.get('records') || '[]')); } catch { return Response.json({ error: 'records' }, { status: 400 }); }
+  const hash = String(form.get('hash') || '').replace(/[^0-9a-f]/g, '').slice(0, 64);
+  const name = String(form.get('name') || '').slice(0, 200);
+  const section = PART_SECTIONS.part2[0], fields = section.fields;
+  let photo = null;
+  if (records.length) photo = await savePhotos(ctx, form.getAll('photo'), `ai_${(records[0].province || 'p2').slice(0, 20)}`);
+  const columns = ['part', 'section', ...fields, 'file_photo', 'created_by', 'created_at'];
+  const sql = `INSERT INTO record (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`;
+  const now = isoNow(), stmts = [];
+  for (const r of records.slice(0, 200)) {
+    const values = Object.fromEntries(fields.map((f) => [f, String(r[f] ?? '').slice(0, 4000)]));
+    R.derivePart2(values);
+    await autoAddNewOptionValues(ctx, fields, values);
+    stmts.push([sql, ['part2', section.key, ...fields.map((f) => values[f]), photo, ctx.session.username, now]]);
+  }
+  for (let i = 0; i < stmts.length; i += 90) await ctx.db.batch(stmts.slice(i, i + 90));
+  if (hash.length === 64) await ctx.db.run('INSERT OR REPLACE INTO ai_import (hash, name, province, record_date, n, file_name, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)',
+    [hash, name, records[0]?.province || '', records[0]?.record_date || '', stmts.length, photo, ctx.session.username, now]);
+  return Response.json({ ok: true, n: stmts.length });
 };
