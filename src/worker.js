@@ -17,6 +17,15 @@ class HttpErr { constructor(status, msg) { this.status = status; this.msg = msg;
 /* ---------------- schema ---------------- */
 
 let schemaReady = false;
+async function fixDates(db) {
+  const bad = await db.all(`SELECT id, ${L.DATE_FIELDS.join(', ')} FROM record WHERE ${L.DATE_FIELDS.map((f) => `(${f} <> '' AND ${f} NOT GLOB '[0-3][0-9]-[01][0-9]-[12][0-9][0-9][0-9]')`).join(' OR ')} LIMIT 500`);
+  const stmts = [];
+  for (const r of bad) {
+    const set = L.DATE_FIELDS.filter((f) => r[f] && L.normDate(r[f]) !== r[f]);
+    if (set.length) stmts.push([`UPDATE record SET ${set.map((f) => `${f} = ?`).join(', ')} WHERE id = ?`, [...set.map((f) => L.normDate(r[f])), r.id]]);
+  }
+  for (let i = 0; i < stmts.length; i += 90) await db.batch(stmts.slice(i, i + 90));
+}
 async function ensureSchema(db) {
   if (schemaReady) return;
   const cols = C.ALL_FIELDS.map((f) => `${f} TEXT`).join(', ');
@@ -38,6 +47,7 @@ async function ensureSchema(db) {
   const existing = new Set((await db.all('PRAGMA table_info(record)')).map((r) => r.name));
   const missing = ['section', ...C.ALL_FIELDS, 'file_photo'].filter((c) => !existing.has(c));
   if (missing.length) await db.batch(missing.map((c) => [`ALTER TABLE record ADD COLUMN ${c} TEXT`]));
+  await fixDates(db);
   const users = await db.value('SELECT COUNT(*) FROM user');
   if (!users) await db.run('INSERT INTO user (username, password_hash, permission) VALUES (?, ?, ?)', ['admin', await hashPassword('admin123'), 'Admin']);
   schemaReady = true;
@@ -415,6 +425,7 @@ async function readValues(ctx, fields) {
       values[f] = out.join(', ');
     } else values[f] = (await ctx.f(f)).trim();
   }
+  for (const df of L.DATE_FIELDS) if (df in values) values[df] = L.normDate(values[df]);
   R.derivePart2(values);
   for (const cf of C.CURRENCY_FIELDS) if (cf in values) values[cf] = values[cf].replace(/,/g, '');
   return values;
@@ -860,6 +871,7 @@ H.import_excel_confirm = async (ctx) => {
     const sql = `INSERT INTO record (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`;
     for (const r of info.rows) {
       const values = Object.fromEntries(fields.map((f) => [f, r.values[f] ?? '']));
+      for (const df of L.DATE_FIELDS) if (df in values) values[df] = L.normDate(values[df]);
       if (pc === 'part2') R.derivePart2(values);
       await autoAddNewOptionValues(ctx, fields, values);
       stmts.push([sql, [pc, section.key, ...fields.map((f) => values[f]), '', user, now]]);
@@ -1236,6 +1248,7 @@ H.p2_ai_save = async (ctx) => {
   const now = isoNow(), stmts = [];
   for (const r of records.slice(0, 200)) {
     const values = Object.fromEntries(fields.map((f) => [f, String(r[f] ?? '').slice(0, 4000)]));
+    for (const df of L.DATE_FIELDS) if (df in values) values[df] = L.normDate(values[df]);
     R.derivePart2(values);
     await autoAddNewOptionValues(ctx, fields, values);
     stmts.push([sql, ['part2', section.key, ...fields.map((f) => values[f]), photo, ctx.session.username, now]]);
@@ -1300,5 +1313,6 @@ H.backup_restore = async (ctx) => {
     stmts.push([`INSERT OR ${b.mode === 'replace' ? 'REPLACE' : 'IGNORE'} INTO ${t} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, vals]);
   }
   for (let i = 0; i < stmts.length; i += 90) await ctx.db.batch(stmts.slice(i, i + 90));
+  if (t === 'record') await fixDates(ctx.db);
   return Response.json({ ok: true, n: stmts.length });
 };

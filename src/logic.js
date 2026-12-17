@@ -195,8 +195,15 @@ export function part4Summary(rows4) {
 
 export const dateSortableSql = (col = 'record_date') => `(substr(${col},7,4) || '-' || substr(${col},4,2) || '-' || substr(${col},1,2))`;
 
+// "5.12.2026", "05/12/2026", "៥-១២-២០២៦" -> "05-12-2026" (the one format the filters and reports read)
+export const DATE_FIELDS = ['record_date', 'period_from', 'period_to'];
+export function normDate(s) {
+  const t = String(s ?? '').trim().replace(/[០-៩]/g, (d) => '០១២៣៤៥៦៧៨៩'.indexOf(d));
+  const m = /^(\d{1,2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{4})$/.exec(t);
+  return m ? `${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}-${m[3]}` : String(s ?? '').trim();
+}
 export function dateToSortable(dmy) {
-  const p = String(dmy).split('-');
+  const p = normDate(dmy).split('-');
   if (p.length !== 3) return null;
   return `${p[2]}-${p[1]}-${p[0]}`;
 }

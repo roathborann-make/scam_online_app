@@ -56,7 +56,7 @@ export function linesOf(r) {
 export const placesOf = (r) => { const s = String(r.occurrence_no ?? '').trim(); if (!s) return 0; const n = toInt(s.split(/[,\s]/)[0]); return n || 1; };
 
 // dd-mm-yyyy -> [y, m, d]
-export const ymd = (s) => { const m = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(String(s || '').trim()); return m ? [+m[3], +m[2], +m[1]] : null; };
+export const ymd = (s) => { const m = /^(\d{1,2})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{4})$/.exec(String(s || '').trim()); return m ? [+m[3], +m[2], +m[1]] : null; };
 const sortKey = (r) => { const d = ymd(r.record_date); return d ? d[0] * 10000 + d[1] * 100 + d[2] : 0; };
 
 const orderBy = (map, base = []) => { // keys of a Map(name -> total) by total, base order first for ties

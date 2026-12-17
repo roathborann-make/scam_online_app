@@ -222,7 +222,7 @@
     if (pvUrl) URL.revokeObjectURL(pvUrl);
     pvUrl = URL.createObjectURL(it.file);
     $('pv').innerHTML = it.kind === 'pdf' ? `<iframe src="${pvUrl}" title="${esc(it.file.name)}"></iframe>` : it.kind === 'img' ? `<img src="${pvUrl}" alt="${esc(it.file.name)}">` : `<pre>${esc(it.text || '')}</pre>`;
-    $('rDate').value = it.date || ''; $('rDate').classList.toggle('unsure', it.places.some((p) => p.uncertain.includes('record_date')) || !/^\d{1,2}-\d{1,2}-\d{4}$/.test(it.date || ''));
+    $('rDate').value = it.date || ''; $('rDate').classList.toggle('unsure', it.places.some((p) => p.uncertain.includes('record_date')) || !/^\d{1,2}[-./]\d{1,2}[-./]\d{4}$/.test(it.date || ''));
     $('rProv').value = it.prov || ''; $('rProv').classList.toggle('unsure', !it.prov);
     drawPlaces();
     window.scrollTo(0, 0);
@@ -280,7 +280,7 @@
   async function saveCur(fromForm = true) {
     if (fromForm) collect();
     const it = items[cur];
-    if (!/^\d{1,2}-\d{1,2}-\d{4}$/.test(it.date)) { alert('សូមបញ្ចូលកាលបរិច្ឆេទជាទម្រង់ dd-mm-yyyy'); $('rDate').focus(); return false; }
+    if (!/^\d{1,2}[-./]\d{1,2}[-./]\d{4}$/.test(it.date)) { alert('សូមបញ្ចូលកាលបរិច្ឆេទជាទម្រង់ dd-mm-yyyy'); $('rDate').focus(); return false; }
     if (!it.prov) { alert('សូមជ្រើសរាជធានី-ខេត្ត'); $('rProv').focus(); return false; }
     const recs = recordsOf(it);
     const fd = new FormData();
@@ -299,7 +299,7 @@
     if (!confirm(`រក្សាទុកទិន្នន័យពីឯកសារ ${left.length} ដែលនៅសល់ ដោយមិនពិនិត្យម្តងមួយៗ?`)) return;
     $('saveAll').disabled = true;
     collect();
-    for (const it of left) { cur = items.indexOf(it); if (!(/^\d{1,2}-\d{1,2}-\d{4}$/.test(it.date || '') && it.prov)) { it.note = 'ខ្វះកាលបរិច្ឆេទ ឬខេត្ត'; continue; } await saveCur(false); }
+    for (const it of left) { cur = items.indexOf(it); if (!(/^\d{1,2}[-./]\d{1,2}[-./]\d{4}$/.test(it.date || '') && it.prov)) { it.note = 'ខ្វះកាលបរិច្ឆេទ ឬខេត្ត'; continue; } await saveCur(false); }
     $('saveAll').disabled = false;
     showList();
   };
