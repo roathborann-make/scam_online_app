@@ -145,7 +145,8 @@ export const ROUTES = {
   sitrep_province_save: '/sitrep/<rid>/province', sitrep_generate: '/sitrep/<rid>/generate',
   sitrep_national_save: '/sitrep/<rid>/national', sitrep_print: '/sitrep/<rid>/print', sitrep_delete: '/sitrep/<rid>/delete',
   p2_report: '/p2/report/<kind>', p2_history: '/p2/history',
-  p2_ai: '/p2/ai', p2_ai_extract: '/p2/ai/extract', p2_ai_check: '/p2/ai/check', p2_ai_save: '/p2/ai/save'
+  p2_ai: '/p2/ai', p2_ai_extract: '/p2/ai/extract', p2_ai_check: '/p2/ai/check', p2_ai_save: '/p2/ai/save',
+  backup: '/backup', backup_rows: '/backup/rows', backup_restore: '/backup/restore', backup_file: '/backup/file', backup_restore_file: '/backup/restore_file'
 };
 
 export function urlFor(endpoint, params = {}) {

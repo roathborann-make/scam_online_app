@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Backup / Restore - Scam Online{% endblock %}
+{% block content %}
+<style>
+.bk-card{background:#fff;border:1px solid #E1E6ED;border-radius:12px;padding:18px}
+.bk-bar{height:10px;background:#E1E6ED;border-radius:5px;overflow:hidden}.bk-bar div{height:100%;width:0;background:#0F8B8D;transition:width .2s}
+.bk-t td{padding:4px 10px;font-size:.88rem;border-bottom:1px solid #EEF1F5}
+</style>
+<h5 class="fw-bold mb-3" style="color:#0A3D5C;">💾 Backup / Restore</h5>
+<div class="row g-3">
+  <div class="col-lg-6"><section class="bk-card h-100">
+    <h6 class="fw-bold">① Backup — ទាញយកទិន្នន័យទាំងអស់</h6>
+    <p class="small text-muted mb-2">បង្កើតឯកសារ <b>.json</b> មួយ ដែលមានទិន្នន័យទាំង ៤ ផ្នែក ការកំណត់ Labels របាយការណ៍សង្ខេប និងបញ្ជីឯកសារដែល AI បាននាំចូល។ (គណនីអ្នកប្រើ មិនរួមបញ្ចូលទេ)</p>
+    <table class="bk-t mb-2"><tbody>
+      <tr><td>កំណត់ត្រា (ផ្នែក ១–៤)</td><td class="fw-bold text-end">{{ counts.record }}</td></tr>
+      <tr><td>ការកំណត់ / Labels</td><td class="fw-bold text-end">{{ counts.setting }} / {{ counts.label }}</td></tr>
+      <tr><td>របាយការណ៍សង្ខេប (ខេត្ត)</td><td class="fw-bold text-end">{{ counts.sitrep_report }} ({{ counts.sitrep_province }})</td></tr>
+      <tr><td>ឯកសារដែល AI បាននាំចូល</td><td class="fw-bold text-end">{{ counts.ai_import }}</td></tr>
+      <tr><td>រូបភាព / ឯកសារភ្ជាប់</td><td class="fw-bold text-end">{{ counts.upload }} ({{ counts.upload_mb }} MB)</td></tr>
+    </tbody></table>
+    <label class="small d-flex align-items-center gap-2 mb-3"><input type="checkbox" id="withFiles" style="width:18px;height:18px;"> រួមទាំងរូបភាព / ឯកសារភ្ជាប់ ({{ counts.upload_mb }} MB — ឯកសារធំ ចំណាយពេលយូរ)</label>
+    <button type="button" class="btn btn-primary" id="doBackup">⬇ ទាញយក Backup</button>
+    <div class="mt-3" id="bkProg" hidden><div class="bk-bar"><div id="bkBar"></div></div><div class="small text-muted mt-1" id="bkTxt"></div></div>
+  </section></div>
+  <div class="col-lg-6"><section class="bk-card h-100">
+    <h6 class="fw-bold">② Restore — បញ្ចូលទិន្នន័យពី Backup</h6>
+    <p class="small text-muted mb-2">ជ្រើសឯកសារ <b>scam_backup_….json</b> ដែលបានទាញយកពីមុន។</p>
+    <input type="file" id="rsFile" accept=".json,application/json" class="form-control form-control-sm mb-2">
+    <div id="rsInfo" class="small mb-2"></div>
+    <div class="mb-3" id="rsMode" hidden>
+      <label class="d-flex gap-2 align-items-start mb-1"><input type="radio" name="mode" value="merge" checked style="margin-top:4px;"><span><b>បន្ថែម</b> — រក្សាទិន្នន័យបច្ចុប្បន្ន ហើយបន្ថែមតែកំណត់ត្រាដែលមិនទាន់មាន</span></label>
+      <label class="d-flex gap-2 align-items-start"><input type="radio" name="mode" value="replace" style="margin-top:4px;"><span><b class="text-danger">ជំនួសទាំងអស់</b> — លុបទិន្នន័យបច្ចុប្បន្នក្នុងតារាងដែលមានក្នុង Backup ហើយដាក់ទិន្នន័យពី Backup ជំនួស</span></label>
+    </div>
+    <button type="button" class="btn btn-outline-danger" id="doRestore" disabled>⬆ Restore</button>
+    <div class="mt-3" id="rsProg" hidden><div class="bk-bar"><div id="rsBar"></div></div><div class="small text-muted mt-1" id="rsTxt"></div></div>
+  </section></div>
+</div>
+<script>
+(function () {
+  const TABLES = {{ tables | tojson }};
+  const NAMES = { record: 'កំណត់ត្រា', setting: 'ការកំណត់', label: 'Labels', sitrep_report: 'របាយការណ៍សង្ខេប', sitrep_province: 'របាយការណ៍ខេត្ត', ai_import: 'ឯកសារ AI', upload: 'រូបភាព/ឯកសារ' };
+  const U_ROWS = "{{ url_for('backup_rows') }}", U_FILE = "{{ url_for('backup_file') }}", U_RS = "{{ url_for('backup_restore') }}", U_RSF = "{{ url_for('backup_restore_file') }}";
+  const $ = (id) => document.getElementById(id);
+  const toB64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const fromB64 = (s) => { const b = atob(s); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  const prog = (bar, txt, p, t) => { $(bar).style.width = Math.round(p * 100) + '%'; $(txt).textContent = t; };
+
+  $('doBackup').onclick = async () => {
+    const withFiles = $('withFiles').checked;
+    $('doBackup').disabled = true; $('bkProg').hidden = false;
+    try {
+      const out = { app: 'scam-online', version: 1, created_at: new Date().toISOString(), with_files: withFiles, tables: {} };
+      const list = TABLES.filter((t) => t !== 'upload' || withFiles);
+      for (const [ti, t] of list.entries()) {
+        const rows = [];
+        for (let off = 0; ; off += 300) {
+          const r = await fetch(`${U_ROWS}?table=${t}&offset=${off}`).then((x) => { if (!x.ok) throw new Error(x.status); return x.json(); });
+          rows.push(...r.rows);
+          prog('bkBar', 'bkTxt', ti / list.length, `${NAMES[t]}៖ ${rows.length}`);
+          if (r.done) break;
+        }
+        if (t === 'upload') {
+          for (const [i, r] of rows.entries()) {
+            const buf = await fetch(`${U_FILE}?name=${encodeURIComponent(r.name)}`).then((x) => x.arrayBuffer());
+            r.data = toB64(buf);
+            prog('bkBar', 'bkTxt', (ti + (i + 1) / rows.length) / list.length, `${NAMES[t]}៖ ${i + 1} / ${rows.length}`);
+          }
+        }
+        out.tables[t] = rows;
+      }
+      const d = new Date(), pad = (n) => String(n).padStart(2, '0');
+      const name = `scam_backup_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(out)], { type: 'application/json' })), download: name });
+      document.body.appendChild(a); a.click(); a.remove();
+      prog('bkBar', 'bkTxt', 1, `✅ រួចរាល់ — ${name} (កំណត់ត្រា ${(out.tables.record || []).length})`);
+    } catch (e) { prog('bkBar', 'bkTxt', 0, '❌ មិនបាន: ' + e.message); }
+    $('doBackup').disabled = false;
+  };
+
+  let data = null;
+  $('rsFile').onchange = async (e) => {
+    data = null; $('doRestore').disabled = true; $('rsMode').hidden = true;
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (j.app !== 'scam-online' || !j.tables) throw new Error('មិនមែនជាឯកសារ Backup របស់ Scam Online');
+      data = j;
+      $('rsInfo').innerHTML = `Backup ថ្ងៃ <b>${new Date(j.created_at).toLocaleString('en-GB')}</b> · ` + Object.entries(j.tables).map(([t, r]) => `${NAMES[t] || t} <b>${r.length}</b>`).join(' · ');
+      $('rsMode').hidden = false; $('doRestore').disabled = false;
+    } catch (er) { $('rsInfo').innerHTML = `<span class="text-danger">${er.message}</span>`; }
+  };
+  $('doRestore').onclick = async () => {
+    if (!data) return;
+    const mode = document.querySelector('input[name=mode]:checked').value;
+    const msg = mode === 'replace'
+      ? 'ជំនួសទាំងអស់៖ ទិន្នន័យបច្ចុប្បន្នក្នុងតារាងទាំងនេះនឹងត្រូវលុបជាអចិន្ត្រៃយ៍ ហើយជំនួសដោយ Backup។ សូម Backup ទិន្នន័យបច្ចុប្បន្នជាមុនសិន។ បន្តឬ?'
+      : 'បន្ថែមទិន្នន័យពី Backup (មិនលុបអ្វីទេ)។ បន្តឬ?';
+    if (!confirm(msg)) return;
+    $('doRestore').disabled = true; $('rsProg').hidden = false;
+    try {
+      const tables = Object.keys(data.tables).filter((t) => TABLES.includes(t));
+      for (const [ti, t] of tables.entries()) {
+        const rows = data.tables[t];
+        if (t === 'upload') {
+          for (const [i, r] of rows.entries()) {
+            const q = new URLSearchParams({ name: r.name, type: r.type || '', created_at: r.created_at || '', mode });
+            const res = await fetch(`${U_RSF}?${q}`, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: fromB64(r.data || '') });
+            if (!res.ok) throw new Error(`${NAMES[t]} ${res.status}`);
+            prog('rsBar', 'rsTxt', (ti + (i + 1) / rows.length) / tables.length, `${NAMES[t]}៖ ${i + 1} / ${rows.length}`);
+          }
+          continue;
+        }
+        for (let i = 0; i < rows.length || i === 0; i += 300) {
+          const res = await fetch(U_RS, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ table: t, mode, clear: mode === 'replace' && i === 0, rows: rows.slice(i, i + 300) }) });
+          if (!res.ok) throw new Error(`${NAMES[t]} ${res.status}`);
+          prog('rsBar', 'rsTxt', (ti + Math.min(1, (i + 300) / Math.max(1, rows.length))) / tables.length, `${NAMES[t]}៖ ${Math.min(rows.length, i + 300)} / ${rows.length}`);
+          if (!rows.length) break;
+        }
+      }
+      prog('rsBar', 'rsTxt', 1, '✅ Restore រួចរាល់ — កំពុងផ្ទុកទំព័រឡើងវិញ…');
+      setTimeout(() => location.reload(), 1500);
+    } catch (e) { prog('rsBar', 'rsTxt', 0, '❌ មិនបាន: ' + e.message); $('doRestore').disabled = false; }
+  };
+})();
+</script>
+{% endblock %}

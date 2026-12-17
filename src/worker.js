@@ -1149,7 +1149,7 @@ const METHODS = {
   user_reset_password: ['POST'], user_delete: ['POST'], import_excel_confirm: ['POST'], import_part4_locations_route: ['POST'],
   sitrep_list: ['GET', 'POST'], p2_history: ['GET', 'POST'], sitrep_extract: ['POST'], sitrep_province_save: ['POST'], sitrep_generate: ['POST'],
   sitrep_national_save: ['POST'], sitrep_delete: ['POST'],
-  p2_ai_extract: ['POST'], p2_ai_check: ['POST'], p2_ai_save: ['POST']
+  p2_ai_extract: ['POST'], p2_ai_check: ['POST'], p2_ai_save: ['POST'], backup_restore: ['POST'], backup_restore_file: ['POST']
 };
 
 export default {
@@ -1243,5 +1243,62 @@ H.p2_ai_save = async (ctx) => {
   for (let i = 0; i < stmts.length; i += 90) await ctx.db.batch(stmts.slice(i, i + 90));
   if (hash.length === 64) await ctx.db.run('INSERT OR REPLACE INTO ai_import (hash, name, province, record_date, n, file_name, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)',
     [hash, name, records[0]?.province || '', records[0]?.record_date || '', stmts.length, photo, ctx.session.username, now]);
+  return Response.json({ ok: true, n: stmts.length });
+};
+
+// ---------- Backup / Restore (Admin) ----------
+// The browser pulls each table page by page and builds the .json file itself, and restores by
+// sending small batches back: no big JSON is parsed or built in the Worker (free plan CPU limit).
+const BACKUP_TABLES = ['record', 'setting', 'label', 'sitrep_report', 'sitrep_province', 'ai_import', 'upload'];
+const tableCols = async (db, t) => (await db.all(`PRAGMA table_info(${t})`)).map((r) => r.name);
+H.backup = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin');
+  const counts = {};
+  for (const t of BACKUP_TABLES) counts[t] = await ctx.db.value(`SELECT COUNT(*) FROM ${t}`);
+  counts.upload_mb = Math.round(((await ctx.db.value('SELECT COALESCE(SUM(size),0) FROM upload')) || 0) / 1048576 * 10) / 10;
+  return render(ctx, 'backup.html', { counts, tables: BACKUP_TABLES }, 'backup');
+};
+H.backup_rows = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin');
+  const t = ctx.url.searchParams.get('table');
+  if (!BACKUP_TABLES.includes(t)) throw new HttpErr(400, 'table');
+  const offset = Math.max(0, +ctx.url.searchParams.get('offset') || 0);
+  const limit = 300;
+  const cols = await tableCols(ctx.db, t);
+  // file contents are fetched one by one as raw bytes (backup_file), not inside this JSON
+  const rows = await ctx.db.all(`SELECT ${t === 'upload' ? 'name, type, size, created_at' : '*'} FROM ${t} ORDER BY rowid LIMIT ? OFFSET ?`, [limit, offset]);
+  return Response.json({ cols, rows, done: rows.length < limit });
+};
+H.backup_file = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin');
+  const r = await ctx.db.first('SELECT data FROM upload WHERE name = ?', [ctx.url.searchParams.get('name') || '']);
+  if (!r) return new Response('Not found', { status: 404 });
+  return new Response(new Uint8Array(r.data), { headers: { 'content-type': 'application/octet-stream', 'cache-control': 'no-store' } });
+};
+H.backup_restore_file = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin');
+  const q = ctx.url.searchParams;
+  const name = q.get('name') || '';
+  if (!name) throw new HttpErr(400, 'name');
+  const buf = await ctx.request.arrayBuffer();
+  await ctx.db.run(`INSERT OR ${q.get('mode') === 'replace' ? 'REPLACE' : 'IGNORE'} INTO upload (name, type, data, size, created_at) VALUES (?, ?, ?, ?, ?)`, [name, q.get('type') || '', buf, buf.byteLength, q.get('created_at') || isoNow()]);
+  return Response.json({ ok: true });
+};
+H.backup_restore = async (ctx) => {
+  loginRequired(ctx); permissionRequired(ctx, 'Admin');
+  const b = await ctx.request.json();
+  const t = b.table;
+  if (!BACKUP_TABLES.includes(t)) throw new HttpErr(400, 'table');
+  const cols = new Set(await tableCols(ctx.db, t));
+  if (b.clear) await ctx.db.run(`DELETE FROM ${t}`);
+  const stmts = [];
+  for (const r of (b.rows || []).slice(0, 300)) {
+    const keys = Object.keys(r).filter((k) => cols.has(k));
+    if (!keys.length) continue;
+    if (t === 'upload') continue; // files go through backup_restore_file
+    const vals = keys.map((k) => r[k]);
+    stmts.push([`INSERT OR ${b.mode === 'replace' ? 'REPLACE' : 'IGNORE'} INTO ${t} (${keys.join(', ')}) VALUES (${keys.map(() => '?').join(', ')})`, vals]);
+  }
+  for (let i = 0; i < stmts.length; i += 90) await ctx.db.batch(stmts.slice(i, i + 90));
   return Response.json({ ok: true, n: stmts.length });
 };

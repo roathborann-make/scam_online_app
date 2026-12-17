@@ -300,6 +300,7 @@
             {% if session.get('permission') == 'Admin' %}
             <a href="{{ url_for('label_settings') }}" class="btn btn-sm btn-outline-light">🏷️ Labels</a>
             <a href="{{ url_for('user_list') }}" class="btn btn-sm btn-outline-light">👤 Users</a>
+            <a href="{{ url_for('backup') }}" class="btn btn-sm btn-outline-light">💾 Backup</a>
             {% endif %}
             <a href="{{ url_for('logout') }}" class="btn btn-sm btn-light">Logout</a>
             <span class="text-white-50" style="font-size:0.65rem; align-self:center;" title="Build version - use this to confirm you're on the latest deploy">build:{{ UI_STRUCTURE_VERSION }}</span>
@@ -376,6 +377,7 @@
             {% if session.get('permission') == 'Admin' %}
             <a href="{{ url_for('label_settings') }}" class="list-group-item list-group-item-action">🏷️ Labels</a>
             <a href="{{ url_for('user_list') }}" class="list-group-item list-group-item-action">👤 Users</a>
+            <a href="{{ url_for('backup') }}" class="list-group-item list-group-item-action">💾 Backup / Restore</a>
             {% endif %}
             <a href="#" data-pwa-install onclick="window.pwaInstall && window.pwaInstall(); return false;" class="list-group-item list-group-item-action">📲 តម្លើងកម្មវិធីក្នុងទូរស័ព្ទ</a>
             <a href="{{ url_for('logout') }}" class="list-group-item list-group-item-action text-danger">⎋ Logout</a>
